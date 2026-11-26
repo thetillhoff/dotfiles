@@ -152,6 +152,8 @@ Without a valid SSO session, `source assume` waits for a browser login and print
 
 Each Bash call is a new shell: credentials of a login that the user ran with `!` do not reach it. After the user logs in, run `source assume` again in the same call as the command that needs it. The cached SSO session then makes it return at once. Do not ask for a second login.
 
+To hide the noisy output of `assume`, redirect it (`source assume "<profile>" >/dev/null 2>&1`), never pipe it. If it prints `Collection ... is locked` and `aws sts` then fails, the keyring is locked: ask the user to unlock it and to run `granted sso login --sso-start-url <url> --sso-region <region>` with `!`.
+
 ### Wrong AWS account: say it first, and only that
 
 If something the user shows (a bucket name, an account ID, a resource that the repo does not
@@ -397,6 +399,7 @@ When writing or editing markdown documents (READMEs, ADRs, design docs, architec
 - **Per-option: only what's unique** — Shared traits go in a shared section. Each option describes only its delta.
 - **Benefit over mechanic** — Say what a feature does for the reader, not incidental internals they can't act on (exact poll intervals, thresholds). State such a number once at its canonical spot, never repeat it.
 - **Short advantages/disadvantages** — One line per point. No preamble.
+- **Do not list what a command can list** — In docs, AGENTS.md, skills and comments, never enumerate things that exist in the repo or the cluster (apps, namespaces, components, files, services). The list goes stale at the next change. Name the command or the path that finds them (`kubectl get ns`, `find <dir> -name <pattern>`). Name one example only when it shows a pattern.
 - **Living lists use plain bullets** — `TODO.md`, backlogs, roadmaps, next-steps: unordered `-` only — never ordered `1. 2. 3.` and never checkboxes `- [ ]`. When an item is done, delete it; don't mark it complete or keep a "done" list (git history is the record). Adding/removing an item must not renumber or churn the rest. Ordered lists are only for genuinely sequential procedures where the numbers carry meaning.
 
 ## Skill Routing - UI/design cluster
