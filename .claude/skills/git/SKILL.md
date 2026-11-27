@@ -313,6 +313,12 @@ If `.github/workflows/` has tag-triggered workflows:
 2. On failure: `gh run view <id> --log-failed` — report the failing step.
 3. If the failure is a linter, formatter, or type-checker (biome, eslint, tsc, prettier…) **and `.pre-commit-config.yaml` is absent**, proactively propose adding pre-commit hooks that mirror the failing CI step (see Pre-Commit Checks §5 above). Catching these locally before push saves a round-trip.
 
+### A run that fails without logs, or never starts
+
+- **Jobs fail within 2 seconds, no steps, `--log-failed` says "log not found":** read the annotation: `gh api repos/<o>/<r>/check-runs/<job-id>/annotations -q '.[].message'`. "recent account payments have failed or your spending limit needs to be increased" is a billing block. A rerun fails the same way until billing is fixed.
+- **Jobs stay `queued` on a self-hosted label:** no runner scale set serves the repo. A personal account has no org-level runners, so each repo needs its own scale set. Check `kubectl get autoscalingrunnerset -A` for its `githubConfigUrl`.
+- **Job stays `in_progress` and its runner pod is gone:** the runner container died. The ARC controller log shows `exitCode 137` (killed, mostly memory). Read the controller log, not the pod: ARC deletes the pod. `gh run view --log-failed` has no log for it.
+
 ---
 
 ## Roadmap Cleanup
