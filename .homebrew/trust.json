@@ -2,6 +2,7 @@
   "trustedtaps": [
     "common-fate/granted",
     "fluxcd/tap",
+    "fwdcloudsec/granted",
     "go-task/tap",
     "hashicorp/tap",
     "siderolabs/tap",

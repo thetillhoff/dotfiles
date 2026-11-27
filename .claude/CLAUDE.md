@@ -10,6 +10,7 @@
 - **Run `git branch --show-current` right before every commit.** Another process can switch the branch of the checkout during a session. Run it in its own call and read the answer before you commit: a `branch && commit` chain commits on the wrong branch (it happened, on `main`).
 - **Another session can work in the same repo.** Run `git status` before a commit and stage by path, never `git add -A`: its uncommitted files are not yours. That session can commit in the middle of yours.
 - **`git rm` and `git mv` stage at once.** A later `git add <paths> && git commit` also commits that staged deletion, so it lands in the wrong commit. Run `git diff --cached --name-only` before each commit, or delete with plain `rm` and stage the deletion together with its own commit.
+- **Delete a branch after you merge it.** Use `git branch -d`, which refuses an unmerged branch.
 - **Push only what the user asked you to push in this turn.** The auto-mode classifier denies a push of a follow-up commit. Commit it, then give the user the `! git push` command.
 - **A file can hold a hunk of another session.** Stage only your change: write `git show HEAD:<path>` plus your edit to a temp file, run `git hash-object -w <temp>`, then `git update-index --cacheinfo 100644,<hash>,<path>`, then commit. The working tree keeps the other hunk.
 - **Never pass a commit message with `git commit -m "..."` if it contains backticks.** The shell substitutes them and runs the contents as a command. Always use a quoted heredoc, which substitutes nothing:
