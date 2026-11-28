@@ -682,7 +682,31 @@ order. Focus ring visible at all times.
 **Exception:** non-reversible actions (delete, clear, drop) never get a bare
 single-key shortcut. They go through a confirm prompt that names the target, or
 sit behind a modifier chord. Reversible actions live on the hot path; destructive
-ones live one extra step away.
+ones live one extra step away. A delete that only stages (nothing is gone until a
+review page submits it, and one key undoes it) is reversible and may have a bare key.
+
+**Key map for a high-volume review tool** (one item after another, many per session):
+
+- **Letters on the home row, strong fingers first.** The most frequent action gets
+  an index or middle finger. A pinky key is a last resort. Use a mnemonic letter
+  (`K` keep, `D` delete, `T` tags) when the finger allows it.
+- **Hotkeys are off in a text field.** Letters type there. `Esc` or `Enter` returns
+  to hotkey mode, and the focus returns on its own after a field is filled.
+- **Each key has one job.** Do not copy a media-player key (`K` pause, `J` back)
+  and give it a second meaning. `Space` stays play or pause.
+- **A decision key saves and shows the next item at once.** A separate "next" key
+  skips without a decision. A "back" key reopens the previous item in its saved
+  state, so every action can change. This replaces a confirm prompt.
+- **Digits seek the media** to 0% to 90%. One key jumps by 10%, arrows by seconds.
+- **Show the key where the action is** ("Tags (T)"), plus a bottom bar for the
+  decision keys and `?` for the full list. A key that is only in the docs does not
+  exist.
+- **Preload the next two or three items** so that a decision never waits for a
+  load. Reaching the end of the queue opens the review page, which lists every
+  staged change, deletions first.
+- **A queue needs an explicit "reviewed" mark.** A filter on content ("no tags")
+  returns an item again when the reviewer decides without adding content. Write a
+  flag on every decision and filter on it.
 
 ### Motion budget
 
