@@ -33,6 +33,7 @@ Do this before you collect learnings. A session ends only when no thread is open
 Read the whole session, the summary included. List only these:
 
 - **Corrections:** the user said "no", "not like that", or redid your work. Find the rule behind the correction, not the single fix.
+- **Design corrections:** the user pointed at a misaligned element, or said the structure should be X because of Y. The fix of the single element is not the learning. The principle behind it is.
 - **Confirmed choices:** the user chose between options, or accepted an unusual approach. Record the choice and its reason.
 - **Traps:** a tool, a host or an API failed in a way that cost more than one attempt. Record the symptom and the fix.
 - **Stale guidance:** a file or skill gave a wrong, incomplete or outdated instruction. Fix it in place.
@@ -46,9 +47,19 @@ Drop a candidate when one of these is true:
 - A file already states it. Then check that the wording was clear enough. If an agent broke the rule anyway, make the rule sharper.
 - It is a public standard or a well-known practice. Name it, do not explain it.
 
+### Generalise each survivor
+
+An entry that says "in this exact situation, do Y" helps only in that situation. Write the pattern, not the case.
+
+1. State the pattern: the trigger, the principle, the reason. Test: if the next case has other nouns (another button, another namespace), does the entry still help? If not, it is too specific.
+2. Search the destinations by concept, not only by keyword, for an entry with the same principle. Check `CLAUDE.md`, `AGENTS.md` and the skills.
+3. If one exists, merge: sharpen its rule. Add the new case as an example only when it shows something that the existing examples do not. Otherwise change nothing. Never drop an old example to make room.
+4. If none exists, write the principle with the case as its one example. When you cannot state a principle, drop the case.
+5. Put a design principle in the skill that owns that area (for example `ui-ux-best-practices` for alignment), not in the `AGENTS.md` of the repo where it came up.
+
 ## 3. Route each survivor
 
-Pick exactly one destination. Use the narrowest scope that is still always loaded when the learning applies.
+Pick exactly one destination. Use the narrowest scope that is still always loaded when the learning applies. First ask: is it true in any other repo that uses the same tool or practice? Then it goes to a global skill or the global `CLAUDE.md`. The repo keeps only its own names, paths and versions.
 
 | Learning | Destination |
 | --- | --- |
@@ -77,4 +88,4 @@ Do not write project facts into `~/.claude/projects/*/memory/`.
 
 ## 5. Report
 
-Start with the threads: what you closed, and what still waits for the user. Then give a table with three columns: destination, change, reason. Use one line per change. Then list the candidates that you dropped, with the reason for each in a few words. If nothing survives, say "Nothing to save" and give the reason.
+Start with the threads: what you closed, and what still waits for the user. Then give a table with three columns: destination, change, reason. Use one line per change. Name each case that you merged into an existing pattern (`merged into: <entry>`), so the user can reverse it. Then list the candidates that you dropped, with the reason for each in a few words. If nothing survives, say "Nothing to save" and give the reason.

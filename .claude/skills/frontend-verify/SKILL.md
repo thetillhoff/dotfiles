@@ -69,6 +69,8 @@ What it fails on: any axe violation; horizontal scroll; an element past the
 viewport edge; a nav, footer or button label wrapping to two lines (only the text counts, not an icon beside it); a body text
 block wider than 78 characters; an uncaught page error.
 
+An element inside a scroll region (`overflow-x: auto`, for example a wide table) is clipped, so the probe skips it. The region itself is still checked. Give it `tabindex="0"`, a `role="region"` and an `aria-label`, so that a keyboard user can scroll it.
+
 ## 3. Check what the tool cannot see
 
 axe finds roughly a third of WCAG issues. These need you, at 375 and 1280:

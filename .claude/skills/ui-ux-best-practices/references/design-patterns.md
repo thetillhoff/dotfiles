@@ -79,6 +79,12 @@ Match **scope + urgency + persistence** to the channel - don't pick by looks:
   copy and next-step action. An explicit empty state is mandatory.
 - **Sort**: only the active column shows a directional arrow; 3 states
   (none/asc/desc); others reveal the affordance on hover.
+- **Filters add up, they do not replace each other.** Independent flags (in
+  library, completed) combine with AND. Exclusive states of one attribute
+  (not started, reading, caught up) combine with OR inside their group. One
+  shared filter bar for every list, so the filters do not differ per page.
+- **Sort shows its direction.** A caret on the active key; a second press
+  flips it. Each key has a natural default direction (title asc, counts desc).
 - **Selection surfaces a batch-action bar**; while it's active, disable per-row
   inline actions (Carbon) so the two action scopes don't compete.
 - Text left-aligned, numbers right-aligned. Density is a first-class control
@@ -157,6 +163,14 @@ adding and removing a row as explicit actions, not table furniture:
   (data tables especially). Show total count + current range; let users set page
   size (offer the size-changer only past ~50 items); hide controls on a single
   page.
+- **Name what the range counts.** "Page 1 of 2 · 28 titles" leaves open whether
+  28 is this page or the total. Write "Titles 21-25 of 45 · Page 2 of 3". One
+  template draws every pager, so a fix lands on all lists.
+- **Phone layout:** range text on its own row, Previous and Next side by side
+  below it, `white-space: nowrap` so the arrow stays on the label's line. Keep
+  an empty cell for a missing Previous, so Next stays on the right. One row
+  from about 640px up. Measure it in a browser: a wrapped button is not
+  visible in a template test.
 - **Infinite scroll** only for exploratory/endless feeds; it sacrifices the
   footer and a sense of position. Keep crawlable/bookmarkable URLs behind any
   "load more".

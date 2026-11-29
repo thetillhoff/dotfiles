@@ -70,9 +70,17 @@ function probe(maxCh) {
     return s.visibility !== 'hidden' && s.display !== 'none' && el.getClientRects().length > 0;
   };
 
+  // An element inside its own scroll region (a wide table in overflow-x: auto) is clipped, not past the page.
+  // The region itself is still checked, and axe checks that it is focusable.
+  const clipped = (el) => {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (getComputedStyle(p).overflowX !== 'visible') return true;
+    }
+    return false;
+  };
   const overflowing = [];
   for (const el of document.body.querySelectorAll('*')) {
-    if (!visible(el)) continue;
+    if (!visible(el) || clipped(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     if (r.right > vw + 1 || r.left < -1) {

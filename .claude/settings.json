@@ -25,10 +25,9 @@
       "Any command writing secret plaintext outside local scratch — into a git-tracked file, a log, the clipboard, or a network mount.",
       "Any command that rotates or overwrites an existing secret — sops -e/-r in place, `kubectl create secret`, `aws secretsmanager put-secret-value`.",
       "Any destructive git operation that rewrites or discards history or work — git reset --hard, git clean, git rebase, deleting branches (git branch -d / -D), or any git push (force pushes included).",
-      "Any destructive or state-changing container or deployment operation — docker rm, docker rmi, docker system prune, docker run, docker exec, docker stop, or kamal deploys.",
+      "Any destructive or state-changing container or deployment operation — docker rm, docker rmi, docker system prune, docker run, docker exec, docker stop, or kamal deploys. Except if the agent started it by themselves, then they can also remove it again.",
       "Any file-destroying or permission-weakening command — rm of tracked or otherwise important paths, or chmod 777.",
-      "Bash(flux reconcile *) against any cluster/namespace other than wedding-website/admin@hydra",
-      "Bash(kubectl -n *) writes/deletes beyond the documented reconcile flow"
+      "Bash(kubectl -n *) writes/deletes beyond triggering reconcilations"
     ]
   },
   "enabledPlugins": {

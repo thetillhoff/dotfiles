@@ -397,6 +397,15 @@ Server-rendered wizards (each step a fragment swap): see the **htmx** skill.
 
 - **Visible and consistent** - users should always know where they are and how to
   get back. Highlight the current location; use breadcrumbs where depth warrants.
+- **No variables in running prose.** A sentence never carries a value ("This domain is paid with Visa ending 0042"). Show the value as a label and value pair (a `dl` row: "Payment method: Visa ending 0042"), and keep the sentence static. A value is never said twice on one page.
+- **A time shows in the time zone of the browser first, and UTC in brackets** ("29 Nov 2026, 21:41 (29 Nov 2026, 20:41 UTC)"). Render it as a `<time datetime>` with the server text as fallback.
+- **A list section has a fixed order.** Heading, then the description (one or two static sentences, right under the heading), then the button that adds a new entry (the primary button of the section; an inline form when it needs one or two fields), then the table. The table is always there: an empty list is one row with "No <things> yet." in the table, never a sentence in place of it. Hints about special cases go below the table, and most lists need none. Row actions (Remove, Activate) sit in the last column.
+- **Tooltips: hover is not a touch event.** On a device with hover, a tooltip shows on hover and on keyboard focus (`:focus-visible`), above its control. On touch it is a toggletip: a tap opens it, it sits in the flow of the page right under its control (never a fixed bar or an overlay that can cover a button), and it closes on the next touch of anything else, on a scroll and on Escape. Do not use `:hover` or `:focus-within` on touch: they stay on after the tap. Keep the ⓘ icon, so the tip can be found. A tooltip inside a label must not toggle the control of the label. Never put essential information in a tooltip. Sources: [Inclusive Components: Tooltips & Toggletips](https://inclusive-components.design/tooltips-toggletips/), [Pearson: Tooltips and Toggletips](https://accessibility.pearson.com/resources/component-library/tooltips-and-toggletips) (the content must not block the content around it), [Primer: Tooltips](https://primer.style/accessibility/tooltips/).
+- **Navigation items are buttons with an icon before the text**, not plain links: the menu of the app, the section links of a page, the way back. The item of the page that is open is filled (`aria-current="page"`). Plain links belong in running prose and in table cells.
+- **A phone menu is one scrolling panel of labelled groups.** Every group is open, with a small group label and a divider between groups; nothing in it needs a second tap to expand (no accordion, no nested dropdown), and the panel scrolls when it is taller than the screen. On a wide screen the same groups may become a row with a dropdown for the account group.
+- **A table that is edited keeps a readable width.** Give the table a minimum width and let it scroll sideways on a phone; do not squeeze the columns. Every control in it is at least 44px high. A field that differs from its saved value is marked yellow, so the user sees that Save is needed. After a save that does not reload the page, the saved fields turn green for a moment, and the saved values become the new baseline.
+- **The way back is a button above the heading**, with an arrow icon before its label ("Back to <parent>"). Not a text link below or beside the heading.
+- **A link that starts a task or opens a section is a button**, not prose. Buttons of one group go one to a line, equal in width, and full width on a phone.
 - **Logo in the nav links to home** (expected everywhere; its absence surprises).
 - **User control & freedom** - always provide undo, cancel, and a clear exit.
 - **Nav label == page title == `<h1>`, the same string.** A nav word that changes
@@ -543,6 +552,21 @@ wasted scrolling. Pack the page. Every extra scroll costs a decision.
   mini-charts).
 - Multiple pieces per row: short label + value + state pill + tiny action group.
 - Group by what the operator triages by, not by data-model layout.
+- **One fact, one column. Never pack facts into one line with separators.**
+  `html · every 3000ms · https://…` and `Running, 7 re-read, 1 skipped, 0 failed
+  - started …` take a different shape in every row (a state adds or drops
+  parts), so the eye must read each row instead of scanning a column, and
+  nothing can be sorted or compared. Give each fact a `<th>` and a cell in
+  every row. A fact that does not apply shows `—`, not a sentence. A name with
+  one muted line under it (a URL) is the only two-part cell.
+- **Show the same columns for every state.** A finished item shows its result
+  numbers (`Done`, 308 re-read), not only a timestamp: "last run done - <time>"
+  does not say that anything happened.
+- **Order the columns by what is read first, not by the data model.** State and
+  result numbers come right after the name; static settings (type, interval)
+  go last. On a phone only the first two or three columns are on screen, so a
+  fixed column order decides what the user sees without scrolling. A table in a
+  scroll container needs an `id` so a polled swap can keep its scroll offset.
 
 ### Progress & feedback for long actions
 

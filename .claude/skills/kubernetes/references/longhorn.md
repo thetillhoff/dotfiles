@@ -32,7 +32,16 @@ kubectl -n longhorn delete volumes.longhorn.io <pv-name>
 - `failed to acquire lock backupstore/volumes/... please try again later` means two backup operations on one volume at once, for example a second run while the retention cleanup of the first still deletes. A RecurringJob Job retries the whole run (`backoffLimit: 3`), and each retry backs up every volume again, which makes the collisions worse. A system backup collides with it as well.
 - Alert on `time() - longhorn_volume_last_backup_at`, not on `longhorn_backup_state == 4`: a Backup object in state Error stays until someone deletes it, so that alert keeps firing after a later backup succeeds.
 - `longhorn_backup_target_status` has one series per `condition`; `condition="unavailable"` is 1 while the target is down.
-- A `system-backup` RecurringJob with `volume-backup-policy: if-not-present` points to the newest volume backups. Schedule it after the volume backup job.
+- A `system-backup` RecurringJob with `volume-backup-policy: if-not-present` also takes a new volume backup of every volume whose newest backup is outdated, so it repeats the volume backup job. On a large volume that backup collides with the slow backup deletion of the volume job (type-2 lock, hours on Backblaze). Use `volume-backup-policy: disabled`: a system restore uses the newest existing backup of each volume. Find the lock holder in the instance-manager logs: `contains locks [{... type: 2, acquired: true ...}]`.
+
+## Disk use: snapshots, not data
+
+- Find a full node disk with `kubectl get volumes.longhorn.io,nodes.longhorn.io,snapshots.longhorn.io -A`. Use `-A`: the namespace can differ from the default `longhorn-system`.
+- `storageAvailable` and `storageMaximum` of `nodes.longhorn.io` (`.status.diskStatus`) show the disk. Each replica holds the full snapshot chain, so the node disk use is about the sum of `snapshots.longhorn.io` `.status.size` of all volumes. `talosctl usage` shows the sparse replica files at apparent size (over 1 TB): ignore it.
+- `system-backup` creates one snapshot per volume per day and never deletes it. Each snapshot keeps the blocks that changed since the one before. Counter with a RecurringJob of task `snapshot-delete` (`retain`) that runs after it. `snapshot-cleanup` ignores `retain` and does not remove user-created snapshots.
+- `replica-auto-balance` (`least-effort`, `best-effort`) only spreads the replicas of one volume over different nodes. It never levels the disk use of the nodes, so a volume that already has its replicas on 2 nodes never moves. `replica-auto-balance-disk-pressure-percentage` moves replicas between disks of the same node only, so it does nothing with one disk per node. Level the nodes by hand, and move only the replica that is not on the node of the pod (`dataLocality: best-effort` keeps the local one). Do not use `spec.evictionRequested` on one replica: Longhorn resets it and can delete the new replica instead of the old one. Set `numberOfReplicas` +1, wait for 3 healthy replicas, delete the old replica, set `numberOfReplicas` back.
+- Longhorn marks a disk not schedulable below `storage-minimal-available-percentage` (default 25, keep it on a shared root disk). Alert on `longhorn_disk_status{condition="schedulable"} == 0`: it fires before a filesystem alert at 85%.
+- The usage of a PVC filesystem needs no Prometheus: `kubectl get --raw /api/v1/nodes/<node>/proxy/stats/summary`, then `.pods[].volume[]` with `pvcRef` and `usedBytes`. A RWX volume is missing there.
 
 ## A stale attachment ticket pins an RWX volume to another node
 

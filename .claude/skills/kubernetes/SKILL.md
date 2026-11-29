@@ -190,3 +190,7 @@ The alpine image uses uid 70, the Debian image uid 999. Postgres refuses a data 
 - A handler receives `spec` as a `kopf.Spec` view, not a dict. `json.dumps(spec)` raises `TypeError`. Only the top level is the view, so `json.dumps(dict(spec))` works. A test must build a real `Body({...}).spec`: a test with a plain dict stays green.
 - kopf keeps a copy of the whole resource in the `last-handled-configuration` annotation. Large lists in a resource cost memory twice.
 - A resource with kopf finalizers cannot be deleted while the operator runs with 0 replicas. Scale it up, or patch `metadata.finalizers` to null for an orphan.
+
+## Talos
+
+`talosctl -n <node>` does not resolve the node names of `kubectl get nodes` (`name resolver error: produced zero addresses`). Pass the IP (`kubectl get nodes -o wide`).

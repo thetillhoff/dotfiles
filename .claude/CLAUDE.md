@@ -23,7 +23,7 @@
   MSG
   ```
 
-  The quoted `'MSG'` delimiter is what disables substitution; an unquoted `MSG` does not. Use the same form for `--amend`.
+  The quoted `'MSG'` delimiter is what disables substitution; an unquoted `MSG` does not. Use the same form for `--amend`. `git merge` has no `-F`: use `-m "$(cat <<'MSG' ... MSG)"`, which is as safe.
 
 ## Shell Commands: One Step Per Call
 
@@ -103,8 +103,15 @@ Every comment is another thing to update, review, and re-read. A stale one is wo
 - **Control the variable.** Two things changed together (e.g. a multiplier shifting both signal weight and total exposure) = you isolated nothing. Hold confounders constant.
 - **Never write a parser or adapter against an invented fixture.** Capture one real payload from the live endpoint FIRST, commit it as the fixture, then write the code. A fabricated fixture makes every test compare the code against your own assumption, so no test can fail on the one thing that is wrong.
 - **A surprising result is a measurement bug until proven otherwise.** Contradictions (0 trades + high exposure) → distrust the parse/instrument before the system.
+- **Empty output with exit 0 is not a result.** First check that the query looked in the right place, then trust the emptiness. Examples: a heredoc into `exec` without `-i` (see below); `kubectl get -n <wrong-ns>` or a `jq` filter on a field that does not exist. Re-run wide (`-A`, no filter) and narrow down.
 - **Verify the premise before building the fix.** One cheap measurement of the real bottleneck beats a confident assumption. Never optimize an unmeasured cost. A timeout or time budget comes from the run times of the real job in the real environment (several runs, slow ones included). A `curl` of one endpoint or a number in a comment is not that measurement: a 5 minute budget set from a guess failed every run of a job that takes 7 to 13 minutes.
 - **Structured data → real parsers.** pandas for CSVs (fields contain commas); shell arrays for lists. Never `awk -F,` column-splitting; never unquoted `for x in $VAR` / `set -- $x` in zsh (it doesn't word-split — use `${=var}` or arrays). Symptom: the loop runs once with the whole list as one word, for example `kubectl get "ns longhorn"` gives `the server doesn't have a resource type`.
+
+## Retries: A 404 Is Final
+
+- When a request gets 404 or 410, give up at once. Record it, and try again only on the next scheduled run. A retry loop on a missing thing only costs requests.
+- Exception: the thing is still being created (a new upload, a fresh chapter, a rollout). Then retry on a bounded backoff, and give up when the thing is older than that window.
+- Errors that can pass (5xx, timeouts, 429, a dropped connection) keep a backoff schedule with a limit.
 
 ## Scheduled Jobs: Avoid Minute 00 and 30
 
