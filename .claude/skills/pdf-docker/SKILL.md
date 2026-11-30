@@ -181,6 +181,15 @@ you look at the rendered page.
 
 ## Notes
 
+If `docker` is "command not found" but Docker Desktop is installed, run
+`export PATH=$PATH:/Applications/Docker.app/Contents/Resources/bin`. If the
+image pull times out against `registry-1.docker.io`, stop and ask the user.
+No host tool (Edge headless, `cupsfilter`) is a working fallback.
+
+For running prose (not a letter), drop `+hard_line_breaks` and join the
+hard-wrapped lines of the source into paragraphs first. Keep list-like lines
+as their own paragraphs.
+
 `pandoc: Ticker: poll failed: Interrupted system call` on stderr is an emulation
 artefact, not a failure. Check for the output file rather than trusting the exit
 path, and pipe through `grep -v Ticker` to keep the log readable.
