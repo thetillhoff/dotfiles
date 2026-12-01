@@ -78,7 +78,7 @@ Three projects, TypeScript, `typescript@5`:
 
 | Project | Stacks | State | Holds |
 | --- | --- | --- | --- |
-| `infra/bootstrap` | one per account (`dev`, `prd`) | local (`file://~`), no secrets | state bucket `<project>-pulumi-state-<account>` (versioned, private, encrypted; old versions and `.pulumi/backups/` expire after 90 days), KMS key for secrets, console colour (prd red) |
+| `infra/bootstrap` | one per account (`dev`, `prd`) | local (`file://~`), no secrets | state bucket `<project>-pulumi-state-<account>` (versioned, private, encrypted; old versions expire after 7 days, `.pulumi/backups/` after 90), KMS key for secrets, console colour (prd red) |
 | `infra/shared` | `shared` | S3 + KMS of prd, until a shared account exists | what dev and prd share: the Cloudflare zone, mail forwarding |
 | `infra` | `dev`, `prd` | S3 + KMS of the env account | everything else |
 
@@ -138,6 +138,7 @@ Apply each aspect only when the service has the named resource.
   - A bucket of user uploads expires its objects. The rule is the backstop: the code deletes the object earlier. Keep the days in line with the privacy notice.
   - A versioned bucket also expires noncurrent versions and incomplete multipart uploads.
   - A test asserts each rule.
+- **Files in the Pulumi state:** Pulumi keeps the text of a string property in the state, and writes the whole state after every step. A prerendered page as `content:` of `BucketObjectv2` made the state of one project 36 MB, with 1751 noncurrent versions in 7 weeks. Always upload a file with `source: new pulumi.asset.FileAsset(path)`. Write a changed page (a substituted URL) to a file under `.build/` first. A test asserts that no object has `content`.
 - **DynamoDB with temporary rows:** enable TTL on an expiry attribute.
 - **A UI with a theme or a second language:**
   - Theme button: three states in one cycle (browser setting, light, dark). The browser setting is the default and removes the stored choice, so a visitor can return to it. The icon and the `aria-label` show the current state. Set it from the stored choice in the head, before first paint.

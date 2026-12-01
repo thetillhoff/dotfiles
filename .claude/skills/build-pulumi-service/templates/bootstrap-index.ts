@@ -25,7 +25,7 @@ new aws.s3.BucketLifecycleConfiguration('pulumi-state', {
   bucket: stateBucket.id,
   // Pulumi writes a backup of the state at every run. Each backup is a current object, so the first rule never expires it.
   rules: [
-    { id: 'expire-noncurrent-versions', status: 'Enabled', filter: { prefix: '' }, noncurrentVersionExpiration: { noncurrentDays: 90 } },
+    { id: 'expire-noncurrent-versions', status: 'Enabled', filter: { prefix: '' }, noncurrentVersionExpiration: { noncurrentDays: 7 } },
     { id: 'expire-state-backups', status: 'Enabled', filter: { prefix: '.pulumi/backups/' }, expiration: { days: 90 } },
   ],
 });
