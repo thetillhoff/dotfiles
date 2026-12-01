@@ -172,6 +172,7 @@ brew "thetillhoff/tap/temingo", link: false, trusted: true
 brew "thetillhoff/tap/webscan", trusted: true
 # Terminal-based AI coding assistant
 cask "claude-code"
+# Meslo LG patched with Nerd Fonts developer icons
 cask "font-meslo-lg-nerd-font"
 # Terminal emulator that uses platform-native UI and GPU acceleration
 cask "ghostty"
@@ -183,6 +184,8 @@ cask "kopiaui"
 cask "last-window-quits"
 # Interactive JavaScript, Python or SQL interface
 cask "mysql-shell"
+# App to write, plan, collaborate, and get organised
+cask "notion"
 # Tool to reverse the direction of scrolling
 cask "scroll-reverser"
 # Mesh VPN based on WireGuard
