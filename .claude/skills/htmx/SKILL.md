@@ -30,6 +30,10 @@ Default to server-rendered HTML + HTMX partials. No SPA unless the data model
 genuinely demands client-side state. Reading View Source should be enough to
 understand the page.
 
+Jinja prints a `None` (a NULL column) as the text `None`, in a text box too.
+Turn NULL into `""` where the context is built (`row["note"] or ""`), and give
+an empty table cell an explicit `-`, so no template shows `None`.
+
 ## Form submission patterns
 
 Every form action returns exactly one of three responses. Pick one per action
@@ -359,6 +363,9 @@ target + swap + the right trigger:
 - **`hx-prompt`** collects a string into the `HX-Prompt` request header (pairs
   with `hx-confirm`); **`hx-encoding="multipart/form-data"`** enables file upload,
   with progress read off the `htmx:xhr:progress` event.
+- **A form outside the swapped region keeps its values** after a successful
+  POST (an "add" form above a list that the response replaces). Clear it and
+  refocus its first field, or the next add starts with the old text.
 - **Reset a form after a successful POST** -
   `hx-on::after-request="if(event.detail.successful) this.reset()"`; gate on
   `successful` so it only clears on a 2xx.

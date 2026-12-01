@@ -121,6 +121,12 @@ Rules of thumb:
   match how eyes actually scan - place key elements on those paths.
 - **Perspective / flow** - position elements where the flow expects them
   (submit at the end of a form, not the top).
+- **Newest and live first** - on a page with a current state and a general part, the live data goes on top
+  and the general information below it. Example: the page of a streamer shows the running stream first, then
+  profile, schedule and history. Lists of events show the newest entry first. The reader acts on what is
+  happening now; the general part is reference.
+- **A change comes with its total** - show a delta ("+54 followers") next to the value it changes ("1 040"),
+  so the reader needs no second page to know where the number stands.
 - **Order rows by relation, not by habit** - in a summary, review or checkout list,
   each row sits next to the row it relates to most, so the eye never jumps back.
   Example: pages, print, shipping method, addresses - not pages, shipping, print,
@@ -219,7 +225,9 @@ absence of feedback reads as "broken".
   cases; an icon alone is a guessing game.
 - **Every value is labelled** - a number with a unit (duration, timestamp, size,
   count) never stands alone; show what it measures. In a table that's the
-  column/row header; inline or in a pill it's a leading noun (`elapsed 19m 35s`,
+  column/row header, and the header names the counted thing, not only the
+  measure (`Peak viewers`, not `Peak`; `Tips (tokens)`, not `Tips`); inline or
+  in a pill it's a leading noun (`elapsed 19m 35s`,
   `12.4 MB uploaded`). Critical when several same-unit values sit together - a
   bare `1175.3s … 979.8` is unreadable. Render human-readable; never surface a
   raw internal key.
@@ -404,6 +412,12 @@ Server-rendered wizards (each step a fragment swap): see the **htmx** skill.
 - **Navigation items are buttons with an icon before the text**, not plain links: the menu of the app, the section links of a page, the way back. The item of the page that is open is filled (`aria-current="page"`). Plain links belong in running prose and in table cells.
 - **A phone menu is one scrolling panel of labelled groups.** Every group is open, with a small group label and a divider between groups; nothing in it needs a second tap to expand (no accordion, no nested dropdown), and the panel scrolls when it is taller than the screen. On a wide screen the same groups may become a row with a dropdown for the account group.
 - **A table that is edited keeps a readable width.** Give the table a minimum width and let it scroll sideways on a phone; do not squeeze the columns. Every control in it is at least 44px high. A field that differs from its saved value is marked yellow, so the user sees that Save is needed. After a save that does not reload the page, the saved fields turn green for a moment, and the saved values become the new baseline.
+- **States and kinds are shown in words, never as internal names.** "pending_handles" means nothing to a customer: map every state, origin and type to a short phrase ("Preparing the owner record", "Registered here") in one place, and use it in lists and on detail pages.
+- **A button names what happens.** "Delete" is wrong for an action that does not delete now. Say "Let this domain expire" for a cancel at the end of the term, "Remove from the platform" for removal at once, and offer neither while the thing is still being set up (say when it will be possible). The confirm text says the same thing in more words.
+- **A radio group is for a choice that the same form submits.** A setting that holds one value (the payment method of a domain) is a label and value pair with a button to add or change it, never a table: a table of one row that is always "current" says nothing. List the other options below only when there are others, each with a "Use ..." button. A real table belongs where there are many entries (all payment methods of the account). A radio plus a separate Change button asks for two steps.
+- **A value appears once on a page.** If the section that edits a value shows it (the current payment method), the summary list above does not repeat it.
+- **Sections of a long page are set apart**: a rule above each section and room around it, not only a heading. The buttons of an action stand at the left, like every other button of a section; only the single submit button of a short form is centred.
+- **A radio or checkbox is vertically centred with its label**, also when the label is two lines.
 - **The way back is a button above the heading**, with an arrow icon before its label ("Back to <parent>"). Not a text link below or beside the heading.
 - **A link that starts a task or opens a section is a button**, not prose. Buttons of one group go one to a line, equal in width, and full width on a phone.
 - **Logo in the nav links to home** (expected everywhere; its absence surprises).

@@ -10,7 +10,7 @@
 - **Run `git branch --show-current` right before every commit.** Another process can switch the branch of the checkout during a session. Run it in its own call and read the answer before you commit: a `branch && commit` chain commits on the wrong branch (it happened, on `main`).
 - **Another session can work in the same repo.** Run `git status` before a commit and stage by path, never `git add -A`: its uncommitted files are not yours. That session can commit in the middle of yours.
 - **`git rm` and `git mv` stage at once.** A later `git add <paths> && git commit` also commits that staged deletion, so it lands in the wrong commit. Run `git diff --cached --name-only` before each commit, or delete with plain `rm` and stage the deletion together with its own commit.
-- **Delete a branch after you merge it.** Use `git branch -d`, which refuses an unmerged branch.
+- **Delete a branch after you merge it.** Use `git branch -d`, which refuses an unmerged branch. Delete a branch that `-d` accepts at once, without asking, also an old one from an earlier session. Never use `-D` without asking.
 - **Push only what the user asked you to push in this turn.** The auto-mode classifier denies a push of a follow-up commit. Commit it, then give the user the `! git push` command.
 - **A file can hold a hunk of another session.** Stage only your change: write `git show HEAD:<path>` plus your edit to a temp file, run `git hash-object -w <temp>`, then `git update-index --cacheinfo 100644,<hash>,<path>`, then commit. The working tree keeps the other hunk.
 - **Never pass a commit message with `git commit -m "..."` if it contains backticks.** The shell substitutes them and runs the contents as a command. Always use a quoted heredoc, which substitutes nothing:
@@ -98,6 +98,8 @@ Every comment is another thing to update, review, and re-read. A stale one is wo
 
 - **A bug in one place: find its siblings before you report.** `grep` every site of the same pattern (here: 36 handlers built their own login redirect, and the fix covered one). Fix them through one shared helper, or name the sites that you left and why.
 - **A problem that can recur: propose a lasting fix.** Recur means the cause is outside the code (a provider adds a region, a certificate expires, a quota fills). Do not offer only the one-off patch. Propose auto-remediation first. If it is unsafe or would need a guess, propose the normal fix: an alert that names the case, plus the one place where the fix goes. Wait for a yes (see Scope).
+- **Find who wrote an error message before you blame the other side.** A line that names a provider ("netcup rejected ...") can come from our own pre-check, and the provider never saw the call. Read the code that builds the text.
+- **A rule about the input of an external service needs a source: its document or its real answer.** Never write a rule from what a registry or provider "probably" requires (a `+49` phone rule, with no source, blocked valid foreign numbers). With no source, send the value and handle the refusal.
 - **Falsification-first, not narrative-first.** Assume your latest result is wrong; try to break it before reporting. Don't build a story then defend it.
 - **State conclusions with their confounds.** "X, but Y isn't controlled" — never bare "X" when a variable moved alongside.
 - **Control the variable.** Two things changed together (e.g. a multiplier shifting both signal weight and total exposure) = you isolated nothing. Hold confounders constant.
@@ -139,6 +141,8 @@ Always `cd <path> && <cmd>` — never use flag-based directory overrides like `g
 For shell-based in-place text replacements, use `sed` — never `perl -pi`. (Prefer the Edit tool over both when editing a known file.)
 
 Never address a line by number (`sed -i '47d'`) in a file that you edited earlier in the session: the numbers shift. Match a pattern, or use Edit.
+
+Never delete a multi-line block with `sed '/start/,/end/d'` when the end pattern is a guess. An end that never matches deletes to the end of the file (it wiped 300 lines of `TODO.md`). Use Edit with the exact block, and check `git diff --stat` after.
 
 macOS `sed` (BSD) puts a literal `n` for `\n` in a replacement. Use a backslash followed by a real newline, or `awk`.
 

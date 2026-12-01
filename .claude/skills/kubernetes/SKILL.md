@@ -53,6 +53,10 @@ kubectl rollout restart deployment/web -n myapp --context $KUBECONTEXT
 - `kind load docker-image <tag> --name <cluster>` loads from local Docker; the tag is just a label, no network pull occurs. Images are lost when the cluster is deleted.
 - All Deployments in the kind overlay need `imagePullPolicy: IfNotPresent`. Use `op: replace` in the JSON patch — `op: remove` on a missing path is a hard error.
 
+## ResourceQuota: limit resources, never the pod count
+
+A `ResourceQuota` of a namespace sets `requests.*` and `limits.*` for CPU and memory only. Do not set `pods`: a pod count says nothing about cost, and it blocks a legitimate scale-out or a controller that creates pods per item. Give each pod explicit requests (a `LimitRange` default is only the fallback), so the quota counts what the pod really needs.
+
 ## Namespace: set it in kustomization.yaml only
 
 If a `kustomization.yaml` sets `namespace:`, omit `metadata.namespace` from every manifest it

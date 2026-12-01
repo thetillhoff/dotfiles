@@ -59,6 +59,10 @@ When `encrypt_boot = true`, Packer calls `ec2:CopyImage` in the **build account*
 - Scope EC2 by `aws:RequestedRegion` to prevent unintended cross-region actions.
 - Use `aws:ResourceAccount` on cross-account trust policies to prevent confused deputy.
 
+## S3 reads need `s3:ListBucket` for a clean "not found"
+
+Without `s3:ListBucket` on the bucket, `GetObject` of a missing key answers 403 `AccessDenied`, not `NoSuchKey`. Code that maps `NoSuchKey` to "missing" then throws, and the caller sees a 500. Grant `ListBucket` on the bucket ARN (not `/*`) to every role that reads a key that may not exist.
+
 ## Read-only diagnosis of a Lambda app
 
 - `aws logs filter-log-events --log-group-name /aws/lambda/<fn>` shows the real error behind a generic page message. A missing IAM action looks like "could not ...".

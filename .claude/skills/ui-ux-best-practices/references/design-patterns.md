@@ -91,6 +91,12 @@ Match **scope + urgency + persistence** to the channel - don't pick by looks:
   (compact/default/comfortable). Sticky header + pinned first/last column for
   wide/long tables. Pagination bottom-right, integrated. Tables are a
   desktop-density pattern - rethink for mobile.
+- **The identity column never wraps; one text column absorbs the width.** Let
+  the table size its columns by content (`table-layout: auto`, `white-space:
+  nowrap`), give the free-text column `width: 100%; max-width: 0` with
+  `overflow: hidden; text-overflow: ellipsis`, and put the full text in a
+  `title`. A cell with more lines than fits shows its first line and `...`.
+  Column headers may wrap, so the other columns stay narrow.
 - **Distinguish rows** with zebra striping or subtle row borders, never color
   alone. **Virtualize** lists beyond ~50 rows (render only what's on screen) to
   keep scrolling at 60fps.
