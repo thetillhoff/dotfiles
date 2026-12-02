@@ -122,6 +122,7 @@ Games/
 .gradle/
 
 .granted/*
+!.granted/config
 
 .gtkrc-2.0
 
