@@ -142,6 +142,8 @@ brew "typescript"
 brew "velero"
 # Internet file retriever
 brew "wget"
+# Tools for the WireGuard secure network tunnel
+brew "wireguard-tools"
 # Network analyzer and capture tool - without graphical user interface
 brew "wireshark"
 # JavaScript package manager

@@ -299,3 +299,13 @@ tasks:
               ;;
           esac
         done
+
+  wg-up:
+    desc: Start the CloudAstro WireGuard tunnel
+    cmds:
+      - sudo wg-quick up $HOME/code/cloudastro/wg-cloudastro.conf
+
+  wg-down:
+    desc: Stop the CloudAstro WireGuard tunnel
+    cmds:
+      - sudo wg-quick down $HOME/code/cloudastro/wg-cloudastro.conf
