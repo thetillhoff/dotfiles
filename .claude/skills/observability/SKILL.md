@@ -67,11 +67,14 @@ Rules for the sort:
 - Count what you alert on: handled, failed, skipped. A metric of the form "handled by X" lets a second alarm find what X missed.
 - Measure rates and ages (oldest item in each state), not only totals.
 - Label with a small fixed set of values. An ID is never a label.
+- Every metric name times every label value is one billed series (CloudWatch: $0.30 a month, also with the value 0 and in dev). Publish a metric only when an alarm or a dashboard reads it. A number that people only look up goes in one plain log line, never in an embedded metric (`_aws`); a test asserts it.
 
 ## Alarms and notifications
 
 - An alarm name is a type. The first line of a type goes out at once. Further lines of the same type are counted and sent in one digest with the count and the times.
-- Keep a backstop: an independent alarm that compares the log with the handled count. Never remove it because the main path "works".
+- The mail holds the full log line. A metric alarm cannot carry it, so a log subscription filter on the ERROR lines calls a small `notify` Lambda that mails it (`build-pulumi-service`, `templates/notify.ts`; reference code: mosswood-app `internal/notify`, sendpdf `api/notify.js`). One window per type in the service table: the first line mails at once, a schedule sends the digest after the window. Do not add a long buffer in front of the first mail.
+- The type of a line without an alarm name is its text with every word that holds a digit removed. A request ID changes on every call. If it stays in the type, a failure once per second sends one mail per second. Test it with two lines that differ only in the ID.
+- Keep a backstop: an independent alarm that compares the log with the handled count. It must mail only what `notify` did not take over, else one fault sends two mails. Never remove it because the main path "works".
 - Page for what needs a person within hours. Send everything else to a digest or a dashboard. Noise trains people to ignore the mail.
 - A silent failure is the worst case. Check that a missing job run, an empty queue that should not be empty, and a failed alarm sender all raise something.
 - Remove personal data before a notification leaves the account, and cut long lines.

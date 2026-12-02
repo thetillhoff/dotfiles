@@ -70,6 +70,7 @@ Three layers. Every service has the same ones.
 - Secrets: Pulumi stack secrets, written to SSM Parameter Store SecureStrings (see "Environments and secrets"). Never through a template or a CloudFormation dynamic reference.
 - dev runs the same program and code as prd. Every difference is stack config. Never branch on the stack name.
 - Cost controls are required: reserved concurrency on every Lambda, a throttle on the API stage, and a monthly budget with mail at 80 % and 100 % (`templates/budget.ts`, `notificationEmail` in each stack config, also the address for alarms). See "Conditional aspects" for the Lambda quota.
+- Every service mails the full ERROR line, not only an alarm name: start from `templates/notify.ts` (contract: `observability` skill). The metric alarm per Lambda stays as the backstop.
 - dev uses fakes for paid or irreversible providers. A fake records calls and can force failures. It never deduplicates or retries.
 
 ## Pulumi
