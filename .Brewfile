@@ -120,6 +120,8 @@ brew "rsync"
 brew "ruby"
 # Safe, concurrent, practical language
 brew "rust"
+# Static analysis and lint tool, for (ba)sh scripts
+brew "shellcheck"
 # Editor of encrypted files
 brew "sops"
 # Generate type safe Go from SQL
@@ -194,3 +196,5 @@ cask "scroll-reverser"
 cask "tailscale-app"
 # Pluggable Terraform linter
 cask "terraform-linters/tap/tflint", trusted: true
+# Open-source code editor
+cask "visual-studio-code"
