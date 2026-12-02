@@ -309,3 +309,13 @@ tasks:
     desc: Stop the CloudAstro WireGuard tunnel
     cmds:
       - sudo wg-quick down $HOME/code/cloudastro/wg-cloudastro.conf
+
+  aws-populate:
+    desc: Sync AWS SSO profiles into ~/.aws/config; prunes only generated profiles (`task aws-populate`, or `URL=... task aws-populate`)
+    cmds:
+      - |
+        url="{{.URL}}"
+        [ -n "$url" ] || read -r -p "AWS SSO start URL: " url
+        region="{{.REGION}}"
+        [ -n "$region" ] || region=eu-central-1
+        granted sso populate --prune --no-credential-process --sso-region "$region" "$url"
