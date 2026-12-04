@@ -175,7 +175,7 @@ Written straight to a file, hundreds of M/L findings never enter the main thread
 all - Phase 2 concatenates the files with shell, and the orchestrator only ever reads
 the H lines it was shown.
 
-Because subagents don't inherit CLAUDE.md, if the brief may lead to running Python or
+Because subagents don't inherit loaded skills, if the brief may lead to running Python or
 git, paste the `dev-environment` skill into it. Reviewers apply fixes but MUST NOT run
 git (see **Never commit**).
 

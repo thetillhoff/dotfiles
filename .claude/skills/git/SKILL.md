@@ -444,3 +444,19 @@ Describe the rough strokes - what changed and why. Do **not** list specific file
 Get `owner/repo`: `gh repo view --json nameWithOwner --jq '.nameWithOwner'`
 
 Present: review comments first, then general comments, then CI status. Summarize actionable items. For CI failures, suggest the fix. Ask if user wants to address any.
+
+---
+
+## Commit Hazards
+
+- **A commit message with backticks:** never pass it with `git commit -m "..."`, because the shell runs the contents. Use a quoted heredoc, also for `--amend`:
+
+  ```sh
+  git commit -F - <<'MSG'
+  subject line
+  MSG
+  ```
+
+  `git merge` has no `-F`: use `-m "$(cat <<'MSG' ... MSG)"`.
+- **`git rm` and `git mv` stage at once.** A later `git add <paths>` plus commit also takes that staged deletion. Run `git diff --cached --name-only` before each commit, or delete with plain `rm` and stage the deletion with its own commit.
+- **A file can hold a hunk of another session.** Stage only your change: write `git show HEAD:<path>` plus your edit to a temp file, run `git hash-object -w <temp>`, then `git update-index --cacheinfo 100644,<hash>,<path>`, then commit. The working tree keeps the other hunk.

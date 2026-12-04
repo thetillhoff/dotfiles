@@ -23,3 +23,7 @@ kubectl logs deploy/<app> -n <ns> --context=admin@hydra --tail=100
 Apps deploy via Flux from the infra repo — don't `kubectl apply` declarative resources to
 hydra; commit to infra and let Flux reconcile. One-shot CRs are the exception (see the
 trading repo's `trading-deploy` skill).
+
+## `~/code/infra/` tasks
+
+The repo holds the cluster kubeconfig (`pulumi/kubeconfig`) and the `Taskfile.yaml` that sets `KUBECONFIG`. Use its tasks before you write a new wrapper.

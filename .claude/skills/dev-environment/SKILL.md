@@ -1,11 +1,11 @@
 ---
 name: dev-environment
-description: Use when running, testing, or debugging code. Enforces Docker for Python and other system-dependency runtimes, and `cd && git` over `git -C`. Include verbatim in every subagent brief (superpowers:subagent-driven-development) - subagents don't inherit CLAUDE.md.
+description: Use when running, testing, or debugging code. Enforces Docker for Python and other system-dependency runtimes, and `cd && git` over `git -C`. Name it in the brief of every subagent that runs code (superpowers:subagent-driven-development).
 ---
 
 # Dev Environment Constraints
 
-These rules apply to you and to every subagent you dispatch. Include this section verbatim in subagent prompts.
+These rules apply to you and to every subagent you dispatch. A subagent does not inherit loaded skills, so tell it in the brief to load this one.
 
 ---
 
@@ -88,3 +88,11 @@ git -C <path> <cmd>
 ```
 
 **Why:** Allowed git commands are matched by command name. The `-C` flag changes the effective command signature seen by the permission system, which invalidates pre-approved commands and triggers a new prompt every time.
+
+---
+
+## Host quirks
+
+- **`docker exec` and `kubectl exec` need `-i` for a heredoc**, as `docker run` does. Without it the command reads EOF and exits 0 with no output.
+- **Mount directories, not single files.** A single file is harder to relabel, and a script mostly needs its siblings.
+- **`/home` is a symlink to `/var/home` on Bazzite.** A tool that refuses symlinks in a path fails. Give it the real path. Example: `SWC_NATIVE_BINDING_CACHE=/var/home/$USER/.cache/swc` for `@swc/core` in `npx jest`.

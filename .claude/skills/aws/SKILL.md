@@ -5,6 +5,8 @@ description: >
   IAM policies, CloudFormation IAM resources, KMS key policies, or any AWS
   permission/condition configuration. Also use to diagnose a failing Lambda app
   (generic error page, Cognito or IAM denial) and to write CloudFront Functions.
+  Also use for AWS credentials (`assume`, Granted, SSO login), Pulumi, CDK and
+  any other infrastructure-as-code work.
 ---
 
 ## IAM Condition Keys
@@ -75,3 +77,24 @@ Without `s3:ListBucket` on the bucket, `GetObject` of a missing key answers 403 
 ## CloudFront Functions are not Node
 
 They run on `cloudfront-js-2.0`. A Node test does not prove that the code compiles there: the runtime rejects `catch {}` without a binding.
+
+## Credentials with Granted (`assume`)
+
+- `assume` sets credentials in the current shell. Never pipe it: a pipe forks a subshell. Hide its noise with a redirect (`>/dev/null 2>&1`).
+- Assume and check in one Bash call: `source assume "<profile>"; aws sts get-caller-identity`.
+- Without a valid SSO session, `source assume` waits for a browser login and prints a device code. The Bash call goes to the background after 120 seconds. Print the URL and the code to the user, wait for the "completed" notice, then read the output file. Strip colour codes with `sed 's/\x1b\[[0-9;]*m//g'`.
+- Each Bash call is a new shell, so a login that the user ran with `!` does not reach it. Run `source assume` again in the same call as the command. The cached SSO session makes it return at once. Do not ask for a second login.
+- `Collection ... is locked` followed by a failed `aws sts` means a locked keyring. Ask the user to unlock it and to run `! granted sso login --sso-start-url <url> --sso-region <region>`.
+
+## Infrastructure as Code
+
+- Do not use L1 `Cfn*` constructs, `node.defaultChild` escape hatches, intrinsic functions or dynamic references (`{{resolve:...}}`). Exception: the project already uses raw CloudFormation.
+- Use the IaC tool of the project. Use Terraform only when the project already uses it. For new infrastructure, use AWS CDK or Pulumi, with TypeScript.
+- When an L2 construct lacks a setting, look for another L2 construct. Example: a `HttpStage` with `throttle` instead of a `CfnStage` override.
+- Do not pass a secret value through the template. Grant read access to the secret and read it at runtime.
+
+## Pulumi
+
+- The CLI on this machine is logged in to an S3 backend. Without AWS credentials, `pulumi new` fails with `no EC2 IMDS role found`. Scaffold with `PULUMI_BACKEND_URL=file://~ pulumi new <template> --generate-only`.
+- `@pulumi/pulumi` rejects TypeScript 7: install `typescript@5`.
+- An import can write state that the code does not hold. `pulumi import` protects each resource: pass `--protect=false` when the code has no `protect`.

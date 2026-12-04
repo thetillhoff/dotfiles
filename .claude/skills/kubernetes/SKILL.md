@@ -199,3 +199,7 @@ The alpine image uses uid 70, the Debian image uid 999. Postgres refuses a data 
 ## Talos
 
 `talosctl -n <node>` does not resolve the node names of `kubectl get nodes` (`name resolver error: produced zero addresses`). Pass the IP (`kubectl get nodes -o wide`).
+
+## One resource per file
+
+Never bundle manifests with `---`. Name each file `<kind>-<name>.yaml` (e.g. `serviceAccount-trading-worker.yaml`), match the convention of the directory, and add it to `kustomization.yaml`.

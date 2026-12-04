@@ -154,7 +154,7 @@ edge: path:line | this-unit -> target | import|call|http|db|queue|cr|cli
 Two lines every fan-out brief needs: **"read code only — no `spec/`, no
 `ARCHITECTURE.md`/`DEVELOPMENT.md`, no diagrams; if you catch yourself checking what
 the docs say, that's the bias this phase exists to avoid"**, and the path in
-`$SCRATCH` to write its block to. Subagents don't inherit `CLAUDE.md`, so also paste
+`$SCRATCH` to write its block to. Subagents don't inherit loaded skills, so also paste
 the `dev-environment` skill into any brief that might run the repo's tooling — which
 is a bonus here: they start docs-blind by default.
 

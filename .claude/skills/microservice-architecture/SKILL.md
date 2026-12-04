@@ -14,7 +14,8 @@ description: >
   this service", "add a service", "how should these services talk",
   "shared library vs service", "queue/worker", "service status/health",
   "self-contained service". Also use when checking the stack config of
-  each environment for missing or unused keys ("config check").
+  each environment for missing or unused keys ("config check"). Also use
+  for retry or backoff logic, scrapers, and cron schedules.
 ---
 
 # Microservice Architecture
@@ -154,3 +155,15 @@ Design docs name **contracts** (what must be true) not **mechanisms** (how you h
 - **One k8s resource per file**, named `<kind>-<name>.yaml`; wire each into the kustomization. Never bundle resources with `---`.
 - **Run language runtimes with system deps in containers**, not on the host.
 - **Isolate failure domains at the Kustomization/deploy boundary** so one broken service doesn't block unrelated deploys.
+
+## Retries: a 404 is final
+
+- On 404 or 410, give up at once. Record it and try again only on the next scheduled run.
+- Exception: the thing is still being created (a new upload, a rollout). Retry on a bounded backoff, and give up when the thing is older than that window.
+- Errors that can pass (5xx, timeouts, 429, a dropped connection) keep a backoff schedule with a limit.
+
+## Scheduled jobs: avoid minute 00 and 30
+
+- A job that fetches from an external server does not run at minute 00 or 30: many jobs run then, and the server throttles. Pick another minute, for example `:40`.
+- Give two jobs that hit the same target different minutes.
+- A time that the user names exactly (a meeting, a report) stays.

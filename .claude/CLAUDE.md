@@ -15,22 +15,9 @@
 - **Start every new topic or feature from the latest upstream state.** Before you write code, run `git pull` on the current branch. Before you branch off `main`, check out `main` and pull it first. This prevents work that starts from a stale base.
 - **Run `git branch --show-current` right before every commit.** Another process can switch the branch of the checkout during a session. Run it in its own call and read the answer before you commit: a `branch && commit` chain commits on the wrong branch (it happened, on `main`).
 - **Another session can work in the same repo.** Run `git status` before a commit and stage by path, never `git add -A`: its uncommitted files are not yours. That session can commit in the middle of yours.
-- **`git rm` and `git mv` stage at once.** A later `git add <paths> && git commit` also commits that staged deletion, so it lands in the wrong commit. Run `git diff --cached --name-only` before each commit, or delete with plain `rm` and stage the deletion together with its own commit.
 - **"Merge" means `git merge`.** Do not rebase the branch first: the auto-mode classifier denies a rewrite of history that nobody asked for.
 - **Delete a branch after you merge it.** Use `git branch -d`, which refuses an unmerged branch. Delete a branch that `-d` accepts at once, without asking, also an old one from an earlier session. Never use `-D` without asking.
 - **Push only what the user asked you to push in this turn.** The auto-mode classifier denies a push of a follow-up commit. Commit it, then give the user the `! git push` command.
-- **A file can hold a hunk of another session.** Stage only your change: write `git show HEAD:<path>` plus your edit to a temp file, run `git hash-object -w <temp>`, then `git update-index --cacheinfo 100644,<hash>,<path>`, then commit. The working tree keeps the other hunk.
-- **Never pass a commit message with `git commit -m "..."` if it contains backticks.** The shell substitutes them and runs the contents as a command. Always use a quoted heredoc, which substitutes nothing:
-
-  ```sh
-  git commit -F - <<'MSG'
-  subject line
-
-  Body may contain `backticks`, $VARS, and $(anything) safely.
-  MSG
-  ```
-
-  The quoted `'MSG'` delimiter is what disables substitution; an unquoted `MSG` does not. Use the same form for `--amend`. `git merge` has no `-F`: use `-m "$(cat <<'MSG' ... MSG)"`, which is as safe.
 
 ## Shell Commands: One Step Per Call
 
@@ -114,22 +101,9 @@ Every comment is another thing to update, review, and re-read. A stale one is wo
 - **Control the variable.** Two things changed together (e.g. a multiplier shifting both signal weight and total exposure) = you isolated nothing. Hold confounders constant.
 - **Never write a parser or adapter against an invented fixture.** Capture one real payload from the live endpoint FIRST, commit it as the fixture, then write the code. A fabricated fixture makes every test compare the code against your own assumption, so no test can fail on the one thing that is wrong. A trimmed fixture proves that a field exists, never that a field is absent: look at a full response before you say so.
 - **A surprising result is a measurement bug until proven otherwise.** Contradictions (0 trades + high exposure) → distrust the parse/instrument before the system.
-- **Empty output with exit 0 is not a result.** First check that the query looked in the right place, then trust the emptiness. Examples: a heredoc into `exec` without `-i` (see below); `kubectl get -n <wrong-ns>` or a `jq` filter on a field that does not exist. Re-run wide (`-A`, no filter) and narrow down.
+- **Empty output with exit 0 is not a result.** First check that the query looked in the right place, then trust the emptiness. Examples: a heredoc into `exec` without `-i` (see the `dev-environment` skill); `kubectl get -n <wrong-ns>` or a `jq` filter on a field that does not exist. Re-run wide (`-A`, no filter) and narrow down.
 - **Verify the premise before building the fix.** One cheap measurement of the real bottleneck beats a confident assumption. Never optimize an unmeasured cost. A timeout or time budget comes from the run times of the real job in the real environment (several runs, slow ones included). A `curl` of one endpoint or a number in a comment is not that measurement: a 5 minute budget set from a guess failed every run of a job that takes 7 to 13 minutes.
 - **Structured data → real parsers.** pandas for CSVs (fields contain commas); shell arrays for lists. Never `awk -F,` column-splitting; never unquoted `for x in $VAR` / `set -- $x` in zsh (it doesn't word-split — use `${=var}` or arrays). Symptom: the loop runs once with the whole list as one word, for example `kubectl get "ns longhorn"` gives `the server doesn't have a resource type`.
-
-## Retries: A 404 Is Final
-
-- When a request gets 404 or 410, give up at once. Record it, and try again only on the next scheduled run. A retry loop on a missing thing only costs requests.
-- Exception: the thing is still being created (a new upload, a fresh chapter, a rollout). Then retry on a bounded backoff, and give up when the thing is older than that window.
-- Errors that can pass (5xx, timeouts, 429, a dropped connection) keep a backoff schedule with a limit.
-
-## Scheduled Jobs: Avoid Minute 00 and 30
-
-- Do not schedule a job that fetches from an external server at minute 00 or 30. Many other jobs run at these minutes, so the server is busiest then and throttles with 429.
-- Pick another minute (for example `:40`) when the interval stays the same. Cron has no seconds field, so the minute is the finest offset.
-- Run two jobs that hit the same target on different minutes.
-- A schedule that a user names exactly (a meeting, a fixed report time) stays as the user said.
 
 ## Scaffolding Over Manual File Creation
 
@@ -157,23 +131,9 @@ macOS `sed` (BSD) puts a literal `n` for `\n` in a replacement. Use a backslash 
 
 Never rewrite a whole file (`cat > file`) from a view that you filtered (`grep -v '#'`): the rewrite drops the comments that the view hid. Edit the file in place.
 
-### Granted/`assume`: never pipe it, always verify identity before an apply
+### AWS identity: check before every change
 
-`assume` sets credentials in the current shell. Run it as a plain foreground command. A pipe forks a subshell, so the credentials never reach the parent shell.
-
-A shell can already hold stale `AWS_*` variables. They override `AWS_PROFILE` and select the wrong account with no error. Run `aws sts get-caller-identity` (unpiped) before every command that creates, changes or destroys infrastructure.
-
-### AWS access: assume and check in one Bash call
-
-```sh
-source assume "<profile>"; aws sts get-caller-identity
-```
-
-Without a valid SSO session, `source assume` waits for a browser login and prints a device code. The Bash tool then times out after 120 seconds and moves the call to the background. Print the URL and the code to the user, wait for the "completed" notice, then read the output file. Strip colour codes with `sed 's/\x1b\[[0-9;]*m//g'`.
-
-Each Bash call is a new shell: credentials of a login that the user ran with `!` do not reach it. After the user logs in, run `source assume` again in the same call as the command that needs it. The cached SSO session then makes it return at once. Do not ask for a second login.
-
-To hide the noisy output of `assume`, redirect it (`source assume "<profile>" >/dev/null 2>&1`), never pipe it. If it prints `Collection ... is locked` and `aws sts` then fails, the keyring is locked: ask the user to unlock it and to run `granted sso login --sso-start-url <url> --sso-region <region>` with `!`.
+Run `aws sts get-caller-identity` (unpiped) before every command that creates, changes or destroys infrastructure. Stale `AWS_*` variables override `AWS_PROFILE` and select the wrong account with no error.
 
 ### Wrong AWS account: say it first, and only that
 
@@ -183,17 +143,9 @@ at once, in one short message, and do nothing else. Example: "It seems you are n
 account `<id>`. Can you double check?" Name the account that the repo expects. Do not read the
 other project's code, do not explain the resources, and do not start work before the user answers.
 
-### Git: cd then git, never git -C
-
-Already stated above under Git. Repeated here as a reminder for hook sections below.
-
 ### Retrieving a command's return code
 
 To get a command's exit status, run a plain `echo $?` on its own — not a per-command `echo "label: $?"` each time. If a label is wanted, print a static `echo` line right before it, never in the same command (a preceding command would overwrite `$?`).
-
-### A heredoc into `exec` needs stdin attached
-
-Without `-i`, `docker exec <ctr> python3 - <<'EOF'` reads EOF at once and exits 0 with no output. It looks like a script that produced nothing. `kubectl exec` behaves the same. Use `-i`. Treat "no output at all" from a heredoc as this bug until proven otherwise.
 
 ### A blocked read-only action: propose a narrow wrapper, never retry
 
@@ -215,64 +167,21 @@ When you give the user a command to run, make it easy to paste and run:
 
 A read-only guard in the tool is not proof of read-only. Say what the guard does not cover.
 
-The `~/code/infra/` repo holds the cluster kubeconfig (`pulumi/kubeconfig`) and the `Taskfile.yaml` that sets `KUBECONFIG`. Use its tasks before you write a new wrapper.
-
-### `docker run -v` needs `:z` on SELinux, and mount dirs not files
-
-On this host (SELinux enforcing), `-v /path/script.py:/script.py:ro` fails with
-`can't open file: [Errno 13] Permission denied` - the file has no container label.
-Add `:z` to every bind mount, and prefer mounting the containing directory
-(`-v "$DIR:/work:z"`) over a single file: relabelling one file is fussier and a
-script usually wants siblings anyway.
-
-### `/home` is a symlink to `/var/home` - tools that refuse symlinks break
-
-On this host (Bazzite) `/home` points to `/var/home`. A tool that refuses symlinks in a path fails. Point it at the real path. Example: `SWC_NATIVE_BINDING_CACHE=/var/home/$USER/.cache/swc` for `@swc/core` in `npx jest`.
-
-### Pulumi CLI: default login is an S3 backend
-
-The CLI on this host is logged in to an S3 backend. Without AWS credentials, `pulumi new` fails with `no EC2 IMDS role found`. Scaffold with `PULUMI_BACKEND_URL=file://~ pulumi new <template> --generate-only`. `@pulumi/pulumi` rejects TypeScript 7: install `typescript@5`.
-
 ### Never pipe a fallible command into a command that stores its input
 
 A failed producer in `producer | consumer` does not stop the consumer. The consumer then stores an empty value and exits 0. Example: `aws ssm get-parameter | pulumi config set --secret <key>`. Read the value into a variable first and check it. Then pass the variable.
-
-### An import command can set state that the code does not hold
-
-An import step can write defaults to the state that the code never sets. Example: `pulumi import` protects each resource, even when the code has no `protect`. Read the help of the import command. Pass the flag that matches the project (`--protect=false`).
-
-### Taskfile: a shell variable wins over an `env:` block
-
-A variable of the caller's shell overrides the `env:` of a task. A variable exported for one environment then silently affects a task for another. Set such a variable on the command itself (`- VAR='{{.VALUE}}' cmd`), never in `env:`.
-
-### Taskfile: a YAML anchor must come before its alias
-
-`*alias` above its `&anchor` fails with `unknown anchor ... referenced` and no task lists. Put a new task that reuses an anchor below the task that defines it (often the end of the file).
 
 ### `pkill -f <pattern>` kills its own shell
 
 `pkill -f <pattern>` also matches the command line of the Bash tool itself and kills it. Every later command in the call never runs. Stop a background server by its task id. Or use a bracketed pattern (`'[n]ode server.js'`) in a call of its own.
 
-### Taskfile: a background server needs a script
-
-In an inline Taskfile command, `server=$!` with `trap 'kill $server' EXIT` does not stop the server: it keeps its port after the task ends, and the next run then tests that old process. Put start, wait and stop into a bash script (`scripts/*.sh`), check that the port is free first, and call the script from the task.
-
 ### Playwright: Docker only
 
 Never install a browser on the host. Use the `playwright-bazzite` skill for screenshots, scripted flows and the Playwright MCP.
 
-### Kubernetes manifests: one resource per file
+## Infrastructure as Code
 
-One k8s manifest per file - never bundle multiple resources with `---` separators. Name files `<kind>-<name>.yaml` (e.g. `serviceAccount-trading-worker.yaml`), matching the existing dir convention. Wire each into `kustomization.yaml`.
-
-## Infrastructure as Code: never CloudFormation directly
-
-- Never use CloudFormation directly. Do not write templates. Do not use L1 `Cfn*` resource constructs or `node.defaultChild` escape hatches. Do not build values from intrinsic functions or dynamic references (`{{resolve:...}}`).
-- Exception: the project already uses raw CloudFormation. Then follow it.
-- Otherwise use the IaC tool the project already uses. Use Terraform only when the project already uses it.
-- For new infrastructure, use AWS CDK or Pulumi. Prefer TypeScript for both.
-- If an L2 construct lacks a setting, look for another L2 construct first. Example: a `HttpStage` with `throttle` instead of a `CfnStage` override.
-- Do not pass a secret value through the template. Grant the function read access to the secret and read it at runtime.
+Never use CloudFormation directly, unless the project already does. The `aws` skill holds the details.
 
 ## Memory
 
@@ -382,48 +291,6 @@ Write all German prose by the tekom guideline "Regelbasiertes Schreiben - Deutsc
 - Address nobody where the sentence allows it: no "du", no "Sie". If a form of address is needed, follow the one the project already uses.
 - An instruction is "Bitte" plus infinitive: "Bitte erneut hochladen."
 - The exemptions of STE apply. A legal text keeps the wording that a lawyer approved.
-
-## Markdown Linting
-
-**Always run markdownlint with `--ignore node_modules`** (global setting). A `**/*.md` glob otherwise lints dependency markdown and floods the output with errors you don't own.
-
-**`--ignore node_modules` is not enough on its own - it matches only a top-level `node_modules`, not a nested one.** A monorepo with `services/frontend/node_modules` still floods. Keep a `.markdownlintignore` at the repo root (markdownlint-cli auto-respects it) listing `node_modules/`, `dist/`, and any directory of GENERATED markdown (`results/`, report output) plus gitignored scratch (`docs/superpowers/`). The goal is that `npx markdownlint-cli --ignore node_modules -- '**/*.md'` exits 0 over the whole repo, so a real violation is visible instead of buried.
-
-After creating or editing any markdown file, auto-fix the mechanical issues first, then lint:
-
-```sh
-npx markdownlint-cli --fix --disable MD013 --ignore node_modules -- <file.md>
-npx markdownlint-cli --disable MD013 --ignore node_modules -- <file.md>
-```
-
-`--fix` handles tables, bare URLs, list/heading spacing, etc. automatically. Fix any remaining reported errors (e.g. MD040 fenced-code language, which it can't infer) by hand before considering the task done.
-
-**MD049/MD050 style is inferred from the first emphasis in the file, so one new `*word*` can fail every pre-existing `_word_`.** The errors point at untouched lines far from your edit and read like the file was already broken. Check the baseline before "fixing" them - `git show HEAD:file.md > /tmp/base.md` and lint that. If the baseline is clean, the offender is your own emphasis: match the file's existing style instead of letting `--fix` rewrite unrelated lines.
-
-**`--fix` silently destroys tabs inside fenced code blocks (MD010).** Go, Makefiles, and Taskfiles all indent with tabs, so a markdown file that quotes them comes back with the indentation replaced by single spaces. Nothing warns you. In any repo whose markdown contains such code, add a `.markdownlint.json` at the root - markdownlint-cli auto-discovers it, and it also removes the need to pass `--disable MD013` on every call:
-
-```json
-{
-  "MD013": false,
-  "MD010": { "code_blocks": false }
-}
-```
-
-Verify a config change actually took effect: run the lint with NO `--disable` flags and confirm it exits 0, then run `--fix` on a file with a tab-indented code block and confirm the tab is still there.
-
-## Markdown Writing Style
-
-When writing or editing markdown documents (READMEs, ADRs, design docs, architecture docs):
-
-- **DRY** — Extract shared information into a single section and reference it. Don't repeat the same facts across options/sections.
-- **Concise** — One sentence where one sentence suffices. No filler, no restating what the reader just read.
-- **Diagrams over paragraphs** — Prefer diagrams to explain architecture, data flow, or component relationships. Always use Mermaid JS for diagrams in markdown files and READMEs (never ASCII art). Each node shows the component name and role on separate lines (e.g., `Kamailio\nSIP Registrar`). Include a color-coded legend inside the diagram (e.g., mermaid subgraph) only when connection types need explanation (e.g., solid = direct, dotted = indirect). The legend describes connection semantics, not components — components are self-described by their node labels.
-- **Tables and bullet lists over paragraphs** — But only when they add clarity. Don't create tables or comparisons for the sake of it. Ask the user if unsure.
-- **Per-option: only what's unique** — Shared traits go in a shared section. Each option describes only its delta.
-- **Benefit over mechanic** — Say what a feature does for the reader, not incidental internals they can't act on (exact poll intervals, thresholds). State such a number once at its canonical spot, never repeat it.
-- **Short advantages/disadvantages** — One line per point. No preamble.
-- **Do not list what a command can list** — In docs, AGENTS.md, skills and comments, never enumerate things that exist in the repo or the cluster (apps, namespaces, components, files, services). The list goes stale at the next change. Name the command or the path that finds them (`kubectl get ns`, `find <dir> -name <pattern>`). Name one example only when it shows a pattern.
-- **Living lists use plain bullets** — `TODO.md`, backlogs, roadmaps, next-steps: unordered `-` only — never ordered `1. 2. 3.` and never checkboxes `- [ ]`. When an item is done, delete it; don't mark it complete or keep a "done" list (git history is the record). Adding/removing an item must not renumber or churn the rest. Ordered lists are only for genuinely sequential procedures where the numbers carry meaning.
 
 ## Skill Routing - UI/design cluster
 
