@@ -25,6 +25,7 @@ runs in a Microsoft image. Never run `npx playwright install` on the host.
 - An image tag can lag the npm release (`manifest unknown`). List the tags and take
   the newest `-noble` one:
   `curl -s https://mcr.microsoft.com/v2/playwright/tags/list | tr ',' '\n' | grep -E '"v1\.[0-9]+\.[0-9]+-noble"' | tail -1`
+- The Playwright image can have no bold face for `system-ui`: `font-weight: 700` renders as regular, with no error. For a generated image, name a font with a bold face (`"Liberation Sans"`).
 - `page.setContent()` cannot load a `file://` stylesheet: the page renders unstyled with no error.
   Inline the CSS (`<style>` from `fs.readFileSync`). Prove a CSS check with a control case that
   must fail, and run it once against the old CSS.

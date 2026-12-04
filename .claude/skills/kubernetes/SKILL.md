@@ -51,6 +51,7 @@ kubectl rollout restart deployment/web -n myapp --context $KUBECONTEXT
 - Cluster name → context: `kind-<name>`, node: `<name>-control-plane`
 - Host port mappings live in `kind/kind-config.yaml` (`extraPortMappings`). They cannot change on a running cluster — requires `make down && make up`.
 - `kind load docker-image <tag> --name <cluster>` loads from local Docker; the tag is just a label, no network pull occurs. Images are lost when the cluster is deleted.
+- With Podman as `docker` (kind says "experimental podman provider"), a local build is `localhost/<name>`, but a manifest with `<name>` asks for `docker.io/<name>`: pods stay in `ImagePullBackOff`. Tag the image `docker.io/<name>:<tag>` and load that.
 - All Deployments in the kind overlay need `imagePullPolicy: IfNotPresent`. Use `op: replace` in the JSON patch — `op: remove` on a missing path is a hard error.
 
 ## ResourceQuota: limit resources, never the pod count

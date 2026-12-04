@@ -71,6 +71,8 @@ block wider than 78 characters; an uncaught page error.
 
 An element inside a scroll region (`overflow-x: auto`, for example a wide table) is clipped, so the probe skips it. The region itself is still checked. Give it `tabindex="0"`, a `role="region"` and an `aria-label`, so that a keyboard user can scroll it.
 
+Horizontal scroll with no element past the viewport: look for an absolutely positioned child (an `sr-only` label) in a scroll region. It escapes the clip. Give the region `position: relative`.
+
 ## 3. Check what the tool cannot see
 
 axe finds roughly a third of WCAG issues. These need you, at 375 and 1280:

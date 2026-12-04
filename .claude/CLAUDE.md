@@ -46,6 +46,7 @@
 - **CoC** (Convention over Configuration) — follow existing patterns before inventing new ones.
 - **Fail fast** — surface errors at the boundary; don't swallow and continue silently.
 - **Reference, don't restate** — in CLAUDE.md, AGENTS.md and skills, name a public standard, spec or well-known practice and stop. The next agent knows it as well as you do. Write down only what it cannot know: the choice between options, the exception, the project fact.
+- **Before you remove a feature, name what only it could do.** A UI can be the only way to change some state. Then check that another path really changes it, in the code that writes the state (a removed admin page left records that no job ever updated).
 
 ## Scope: Ask Before You Add a Feature
 
