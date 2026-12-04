@@ -111,6 +111,10 @@ axe finds roughly a third of WCAG issues. These need you, at 375 and 1280:
   on boxes that must stay put. Headless Chromium cannot show the URL bar of a
   phone, and `svh` is wrong in Firefox on iOS. Use a fixed cap, `aspect-ratio`
   or `%`, and say that no device test ran.
+- **Link preview** (public pages) - the served HTML has the `og:` tags, the
+  `og:image` URL returns the image, its size matches the width and height tags,
+  and `robots.txt` lets preview bots in. Look at the image 300px wide and cropped
+  to a square. Rules: `ui-ux-best-practices`, `references/social-images.md`.
 
 ## 4. Fix the cause, not the measurement
 

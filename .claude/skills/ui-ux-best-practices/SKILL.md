@@ -68,6 +68,8 @@ Reference files, consulted on demand:
   capability, mobile keyboards (`inputmode`/`enterkeyhint`), viewport & safe-area.
 - `references/i18n-rtl.md` - text expansion, RTL mirroring + logical properties,
   locale-aware formatting, script/font coverage.
+- `references/social-images.md` - link preview images (`og:image`) and static
+  brand assets.
 
 ## 1. Start with the user, not the screen
 
@@ -535,12 +537,9 @@ A native control beats a custom one. A plain button beats a styled one when the
 plain one communicates the same thing. Restraint is the tell of a real designer;
 excess is the tell of a generator. When unsure, cut it.
 
-**A static brand asset names nothing that changes and favours no vendor.** A link
-preview image (`og:image`), a banner or a store graphic is not rebuilt with the
-data: leave out counts, prices and lists of partners, and draw no made-up chart
-that ranks real companies. Build it from the tokens and parts of the product, so
-that it looks like the page. Check it at 300px wide and as a square crop. Use an
-opaque background: each platform puts its own colour behind transparency.
+**A link preview image (`og:image`) or another static brand asset** has its own
+rules: what it may show, size, legibility, format and tags. Read
+`references/social-images.md`.
 
 **Whole numbers by default.** A design value (colour lightness, chroma, hue,
 size, spacing, radius, shadow, duration, opacity) is a whole number or a short
