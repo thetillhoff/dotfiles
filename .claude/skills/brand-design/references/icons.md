@@ -91,6 +91,12 @@ Only when an app exists.
 
 ## Make the files
 
-Render PNG files from the SVG with Playwright (`playwright-bazzite`). A
-one-image ICO is a 22-byte header around the PNG, so the same script can write
-it. Commit the SVG sources and the script.
+`scripts/render.js` of this skill writes the PNG files and `favicon.ico` from
+one SVG. Run it in the Playwright image (`playwright-bazzite`):
+
+```sh
+node render.js icon.svg <outdir> '#background'
+```
+
+The background fills the Apple and maskable files. Copy the script into the repo
+and commit it with the SVG sources. [O]

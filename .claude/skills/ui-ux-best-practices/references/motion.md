@@ -2,7 +2,7 @@
 
 Framework-agnostic motion guide. Every rule is CSS/web-standard - no library
 required. Motion is feedback and continuity, not decoration; over-animation reads
-as slop (§11) and slows the user down.
+as slop (SKILL.md section 11) and slows the user down.
 
 ## Animation budget (by frequency)
 
@@ -37,9 +37,9 @@ custom curves once as custom properties and reuse everywhere.
 ## Duration guide (by element)
 
 - Micro-interactions (toggle, checkbox, switch, press): 100-150ms.
-- Hover feedback: 150-200ms.
+- Hover feedback: 150-200ms. Operator UIs: 100ms or none.
 - Standard enter (dialog, panel, popover appear): 150-300ms.
-- Exit: 200ms - always faster than the matching enter (see asymmetry below).
+- Exit: shorter than the matching enter (see asymmetry below).
 - Large/page/route transitions: 300-500ms with `--ease-decel`.
 
 ## Enter/exit asymmetry

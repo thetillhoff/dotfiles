@@ -19,7 +19,7 @@ tiers so a rebrand or theme swap changes one layer, not every component:
 
 Dark mode = **re-point the semantic tier at different primitives**; components
 don't change. Extend to spacing, radius, type, motion, shadow - one source of
-truth (see the design-system layers in `frameworks.md`).
+truth.
 
 ## Dark mode done right
 
@@ -30,10 +30,9 @@ truth (see the design-system layers in `frameworks.md`).
   raise semantic colors' lightness so they still read.
 - **Elevation via lighter surfaces**, not bigger shadows - shadows barely show on
   dark; a raised card is a lighter shade.
-- **Test contrast independently** - light and dark pass or fail separately (§4).
+- **Test contrast independently** - light and dark pass or fail separately (SKILL.md section 4).
 - **Mechanism**: define tokens at `:root` for light, override the same tokens in
   `@media (prefers-color-scheme: dark)` (and/or a `.dark` / `[data-theme=dark]`
   class for a manual toggle). Set `color-scheme: light dark` on `:root` so native
   controls (form fields, scrollbars) follow the theme; `light-dark()` (newer)
-  picks per-theme values inline. Auto-detect the system preference and offer an
-  explicit toggle; persist the choice.
+  picks per-theme values inline. The toggle has three states (SKILL.md section 4).

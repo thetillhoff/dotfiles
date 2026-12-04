@@ -1,65 +1,10 @@
 # WCAG / Accessibility Reference
 
-The standards behind the Accessibility section of SKILL.md. Target **WCAG 2.2
-level AA** - the real-world and legal floor (US Section 508, EU EN 301 549, UK
-Equality Act, ADA case law all map to AA). Use this when auditing, or when you
-need the exact criterion/number behind a rule.
+Target [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA. Do not target WCAG 3.0:
+it is a draft. Read the spec for the full list; this file holds what gets missed.
 
-## POUR - the four principles
-
-- **Perceivable** - text alternatives, captions, sufficient contrast; never
-  convey info by a sensory characteristic (color/shape/position) alone.
-- **Operable** - everything works by any input (keyboard, no timing traps, no
-  seizure triggers), navigable and findable.
-- **Understandable** - readable, predictable behavior, input help and error
-  recovery.
-- **Robust** - valid markup with correct name/role/value so assistive tech works
-  now and later.
-
-## Conformance levels
-
-- **A** - minimum; alone rarely a real target.
-- **AA** - the target for essentially all products. Aim here.
-- **AAA** - enhancement; cherry-pick where feasible, not expected site-wide.
-
-## Version deltas (each version is a superset; 2.2 is current stable)
-
-**2.1 added** (mobile, low-vision, cognitive):
-
-- **Reflow** - usable at **320px** CSS width with no two-dimensional scrolling.
-- **Text spacing** - no loss when the user overrides line-height/letter/word/
-  paragraph spacing (avoid fixed-px text container heights).
-- **Content on hover/focus** - tooltips/popovers must be dismissable, hoverable,
-  and persistent.
-- **Orientation** - don't lock to portrait or landscape.
-- **Identify input purpose** - `autocomplete` tokens on personal-data fields.
-- **Pointer gestures / cancellation** - no path- or multipoint-only gestures;
-  fire on the up-event and allow cancel.
-- **Motion actuation** - a non-motion alternative to any device-motion control.
-
-**2.2 added:**
-
-- **Target size (minimum) - interactive targets ≥ 24×24 CSS px** (or adequate
-  spacing). (44×44 is the stricter AAA / Apple-HIG figure; 24 is the AA floor.)
-- **Focus not obscured** - sticky headers/footers must not fully hide the focused
-  element.
-- **Dragging movements** - every drag action needs a single-pointer (tap/click)
-  alternative.
-- **Accessible authentication** - no cognitive-function test (memorizing,
-  transcribing, puzzles) to log in; allow paste, password managers, emailed
-  codes.
-- **Consistent help** - a help/contact mechanism in the same relative order
-  across pages.
-- **Redundant entry** - don't force re-entering info already given in the same
-  process.
-- (2.2 *removed* 4.1.1 Parsing - obsolete for modern parsers.)
-
-## WCAG 3.0 - do not target yet
-
-Editor's Draft, years from recommendation, and it does **not** deprecate 2.x -
-keep building to 2.2 AA. It restructures to guidelines → outcomes → assertions
-and moves from binary pass/fail toward an outcome/scoring model with graded
-levels. Details are unstable; 2.2 AA is expected to satisfy most of its minimum.
+New in 2.2 and often absent: target size, focus not obscured, a non-drag
+alternative, accessible authentication, consistent help, redundant entry.
 
 ## Top criteria engineers miss - concrete build rules
 

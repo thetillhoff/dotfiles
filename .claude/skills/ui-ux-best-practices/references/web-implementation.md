@@ -153,7 +153,7 @@ gracefully: `text-wrap: balance` (even ragged headings) and `text-wrap: pretty`
 - **Sidebar + content, no media query:** flex with `flex: 1 1 <rail-basis>` on the
   rail and `flex: 999 1 <content-min>` on the main, plus `flex-wrap` - it
   auto-stacks when the main can't keep its minimum width.
-- **Centered measure** (readable prose): `max-width: 60-75ch` with
+- **Centered measure** (readable prose): `max-width: 45-75ch` with
   `margin-inline: auto`, plus `padding-inline` so it never kisses the edges.
   Apply to `p, ul, ol` (and any status/alert/banner element in normal flow) as
   one selector list, not `p` alone - a plain `<div>` (an htmx error target, a
@@ -249,7 +249,7 @@ The small, compounding craft details that separate "fine" from "considered".
   inside buttons, chevrons) look off when centered by math - nudge them until they
   *look* centered.
 - **Concentric radius** on nested rounded elements: outer = inner + padding, or the
-  inner corner looks bloated (also in SKILL.md §12).
+  inner corner looks bloated.
 - **Card hover lift** is a subtle `translateY(-2px)`, never more than 4px (gate it
   behind `@media (hover:hover)`; see motion.md).
 - **Subtle inset outline on media** for consistent edges against varied

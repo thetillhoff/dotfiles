@@ -1,20 +1,12 @@
 # Performance & Core Web Vitals
 
 Perceived speed is a UX property, not just an engineering one - a slow interface
-reads as broken (§5) and users leave. Optimize against the metrics users feel,
+reads as broken (SKILL.md section 5) and users leave. Optimize against the metrics users feel,
 not synthetic scores. Verify the premise before optimizing: measure the real
 bottleneck (a trace, a Lighthouse/WebPageTest run) before assuming one.
 
-## The three Core Web Vitals
-
-| Metric | Measures | Good | What moves it |
-| --- | --- | --- | --- |
-| **LCP** (Largest Contentful Paint) | Load - when the biggest element paints | ≤ 2.5 s | Slow server/TTFB, render-blocking CSS/JS, unoptimized hero image, lazy-loaded LCP |
-| **INP** (Interaction to Next Paint) | Responsiveness - worst input→paint latency | ≤ 200 ms | Long JS tasks blocking the main thread, heavy event handlers, large re-renders |
-| **CLS** (Cumulative Layout Shift) | Visual stability - unexpected movement | ≤ 0.1 | Images/ads/embeds with no reserved space, late-loading fonts, injected banners |
-
-INP replaced FID in 2024 - it's the full interaction latency, so it's the metric
-that catches janky handlers, not just the first tap.
+Targets: the "good" thresholds of [Core Web Vitals](https://web.dev/articles/vitals)
+(LCP, INP, CLS).
 
 ## LCP - make the important thing paint fast
 
@@ -52,23 +44,17 @@ that catches janky handlers, not just the first tap.
   heavy compute to a Web Worker so input can be handled between chunks.
 - **Debounce/throttle** high-frequency handlers (input, scroll, resize, pointer);
   guard non-trivial DOM writes behind `requestAnimationFrame` (one paint/frame).
-- Give instant visual acknowledgment on click (§5) even if the result is async -
+- Give instant visual acknowledgment on click (SKILL.md section 5) even if the result is async -
   optimistic UI beats a frozen frame.
 - Ship less JS: hydration and large re-renders are the usual INP culprits.
   Server-rendered HTML + light enhancement (htmx) sidesteps most of this.
 
 ## Perceived performance
 
-Actual and perceived speed diverge - manage the perception too:
-
-- **Skeletons over spinners** for content-shaped loads; shape them like the real
-  layout (see design-patterns.md). Spinner for short/unknown waits.
-- **Optimistic UI** - reflect the user's action immediately, reconcile when the
-  server responds; roll back visibly on failure.
-- **Instant feedback < 100 ms**; show a determinate progress bar from 0% for
-  known-duration work (see the operator progress section in SKILL.md §12).
-- Prioritise above-the-fold: load and render what's visible first, defer the rest
-  (lazy images below the fold, code-split routes).
+- **Optimistic UI** - show the result of the action at once, and roll back
+  visibly on failure.
+- Skeletons and spinners: `design-patterns.md`. Progress of long jobs:
+  `operator-ui.md`.
 
 ## Budgets
 

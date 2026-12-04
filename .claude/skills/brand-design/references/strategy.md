@@ -5,8 +5,7 @@ from. The book was not read: treat each line as [O] unless it has another label.
 
 ## Position
 
-One sentence: "For <audience> who <need>, <name> is the <category> that
-<difference>, unlike <alternative>." Each visual and wording choice must fit it.
+One sentence: `For <audience> who <need>, <name> is the <category> that <difference>, unlike <alternative>.` Each visual and wording choice must fit it.
 
 - Values are behaviours that a person can observe ("answers within a day"), not
   adjectives. (Edmonds)

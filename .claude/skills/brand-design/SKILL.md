@@ -50,6 +50,8 @@ the [Double Diamond](https://www.designcouncil.org.uk/our-resources/the-double-d
    that shows the brand. Render the current mark with the sheet (below). Put the
    marks of the neighbours on the same sheet. [O] A repair can be enough: ask
    whether to repair or to replace.
+   **Repair:** skip steps 3 to 6. Change only the failing parts, show old and new
+   on one sheet, then go on with steps 7 to 10. [O]
 2. **Brief.** Ask one question at a time, and only what the repo does not answer:
    - What does the product do, for whom, and which character must the mark have?
    - Where must it appear (tab, home screen, store, avatar, print, partner page)?

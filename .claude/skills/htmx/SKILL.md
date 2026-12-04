@@ -14,7 +14,7 @@ description: >
   in-place swap, building a step-by-step form/wizard, an active-search or
   click-to-edit UI, wiring up confirmations, updating several regions from one
   response, or picking an htmx-friendly styling library. Pairs with
-  ui-ux-best-practices (operator-UI section) for the surrounding design
+  ui-ux-best-practices (`references/operator-ui.md`) for the surrounding design
   decisions.
 ---
 

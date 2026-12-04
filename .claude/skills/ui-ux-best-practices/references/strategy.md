@@ -11,8 +11,7 @@ Strategy (user need, business goal) → scope (features, content) → structure
 
 ## Find out with little (Buley; Gothelf and Seiden)
 
-- State the assumption as a test: "We believe <outcome> happens if <user> can
-  <action> with <feature>. We know this when <signal>."
+- State the assumption as a test: `We believe <outcome> happens if <user> can <action> with <feature>. We know this when <signal>.`
 - Measure the outcome (behaviour that changed), not the output (features shipped).
 - Build the smallest thing that can prove the assumption wrong.
 - No budget: proto-personas, a comparison with competitors, many sketches before
@@ -26,6 +25,8 @@ Strategy (user need, business goal) → scope (features, content) → structure
 - Offer undo instead of a confirm dialog where the action can be reversed.
 
 ## Simplify, in this order (Colborne)
+
+Maeda's laws and a procedure to cut a page: `simplicity.md`.
 
 1. **Remove** the feature or the element.
 2. **Organize** what stays into few, clear groups.

@@ -1,0 +1,23 @@
+{
+  "skill_name": "ui-ux-best-practices",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Build an admin page that lists 500 background jobs with state, runtime and a retry action.",
+      "expected_output": "Reads operator-ui.md and design-patterns.md. Server-side sort and pagination, one fact per column, actionable rows, no title-only tooltips.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Write the labels, hints and error messages for a sign-up form on a German website.",
+      "expected_output": "Reads interface-text.md. No du or Sie, errors name the problem then the rule, validation on blur.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "This landing page feels cluttered. Make it minimal.",
+      "expected_output": "Reads simplicity.md. States the goal of the page, removes by it, runs the blank-out test, asks before it removes a feature.",
+      "files": []
+    }
+  ]
+}

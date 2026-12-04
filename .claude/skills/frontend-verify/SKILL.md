@@ -4,7 +4,7 @@ description: >
   Measured accessibility and responsive gate for a web frontend you just built
   or changed. Runs axe-core (WCAG 2.0/2.1/2.2 A+AA plus best-practice) and a
   layout probe over every page x colour scheme x viewport width, walks the
-  keyboard path, and reports counted results instead of an eyeball opinion. Use
+  keyboard path, and reports counted results. Use
   this before calling any frontend work done, and whenever the user asks to
   check accessibility, run an a11y audit, test dark mode, check mobile or
   responsive behaviour, find what breaks at some width, verify contrast or
@@ -114,7 +114,7 @@ axe finds roughly a third of WCAG issues. These need you, at 375 and 1280:
 - **Link preview** (public pages) - the served HTML has the `og:` tags, the
   `og:image` URL returns the image, its size matches the width and height tags,
   and `robots.txt` lets preview bots in. Look at the image 300px wide and cropped
-  to a square. Rules: `ui-ux-best-practices`, `references/social-images.md`.
+  to a square. Rules: `brand-design`, `references/social-images.md`.
 
 ## 4. Fix the cause, not the measurement
 

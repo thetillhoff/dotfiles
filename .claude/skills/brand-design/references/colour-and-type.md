@@ -37,44 +37,29 @@ Western usage, not proven effects (see "Limits of colour meaning"). [A]
 
 ## Build the palette
 
-1. **Start from one brand/primary hue** that fits the positioning (trust →
-   blue-ish; energy → warm), then build relationships from it (a scheme from
-   `ui-ux-best-practices/references/frameworks.md`), not a pile of unrelated colors.
+1. **Start from one brand hue** that fits the position and differs from the
+   neighbours (see "Usual associations"). Build the others from it with a colour
+   scheme (monochromatic, analogous, complementary), not at random. [O]
 2. **Roles, not a rainbow.** A workable palette is roughly: one **primary**
    (brand + primary actions), one **neutral ramp** (5-10 grays for text,
    borders, surfaces - this is 90% of the UI), optional one **accent/secondary**,
-   plus the **semantic set** (success/warning/error/info). Dominant color with
-   sharp accents beats evenly-spread color - let neutrals carry most of the page.
+   plus the **semantic set** (success/warning/error/info). Let neutrals carry
+   most of the page. At most three brand colours. [A]
+   ([Rousselle](https://drive.google.com/file/d/1vKRjnuWr7xe5FiyY6FqLG1_80Uz-RiZX/view))
 3. **Generate tints/shades as a ramp** (e.g. 50→900) so you have consistent steps
-   for surfaces, hovers, and borders - don't eyeball one-off lightnesses.
+   for surfaces, hovers, and borders - don't eyeball one-off lightnesses. [A]
 4. **Design in a perceptual space** (OKLCH/HSL) so steps look evenly spaced and
-   lightness is predictable; raw hex/RGB math isn't perceptually uniform.
+   lightness is predictable; raw hex/RGB math isn't perceptually uniform. [A]
 5. **Validate contrast early** (see "Contrast and colour blindness"): text ≥ 4.5:1, UI/
-   non-text ≥ 3:1, in **both** light and dark. A pretty palette that fails
-   contrast is unusable. Check color-blind safety (don't rely on hue alone).
+   non-text ≥ 3:1, in **both** light and dark. Check colour-blind safety. [S]
 6. **Restraint** - fewer colors, used consistently, reads as designed; many
-   colors read as AI slop (`ui-ux-best-practices` section 11).
+   colors read as AI slop (`ui-ux-best-practices` section 11). [O]
 7. **Share of area: 60-30-10** (neutral, secondary, accent). Then view the page in
    greyscale: buttons and headings must still stand out. [A]
    ([Omni](https://www.omnicalculator.com/how-to-choose-website-colors))
 
-### Palette generator tools
-
-Fast starting points - generate, then hand-tune for contrast and consistency:
-
-- [Coolors](https://coolors.co/) - fast scheme generator, spacebar to iterate.
-- [Adobe Color](https://color.adobe.com/) - color wheel with harmony rules +
-  accessibility/contrast tools; [wheel](https://color.adobe.com/create/color-wheel).
-- [Paletton](https://paletton.com/) - classic harmony (mono/complementary/
-  triad/tetrad) explorer.
-- [Colorkit](https://colorkit.co/color-palette-generator/) and
-  [ColorUI](https://colorui.io/) - palette + tint/shade ramp generation.
-- [Canva](https://www.canva.com/colors/color-palette-generator/) /
-  [Figma](https://www.figma.com/color-palette-generator/) - generators, incl.
-  extract-from-image.
-- [Color Harmony Generator](https://www.colorharmonygenerator.com/) and
-  [Unschooled](https://www.unschooled.art/color-scheme-generator/) - harmony-rule
-  explorers.
+A start point for a scheme: [Adobe Color](https://color.adobe.com/) or
+[Coolors](https://coolors.co/). Tune the result by hand. [O]
 
 ## Contrast and colour blindness
 
@@ -118,5 +103,5 @@ existing token file are enough. [O]
 
 Make one only when a named place needs it: link preview image (rules in
 `social-images.md`), repository social preview, avatar (`icons.md`), mail and
-letter header (`ui-ux-best-practices` section 10), slide template, print files.
+letter header (`ui-ux-best-practices/references/customer-communication.md`), slide template, print files.
 Each takes mark, colours and fonts from the same sources. [O]

@@ -77,28 +77,29 @@ Match **scope + urgency + persistence** to the channel - don't pick by looks:
 - **Four distinct states, never one blank box**: loading (skeleton mirroring the
   real layout), empty-first-use, no-results-from-filter, error. Each gets its own
   copy and next-step action. An explicit empty state is mandatory.
-- **Sort**: only the active column shows a directional arrow; 3 states
-  (none/asc/desc); others reveal the affordance on hover.
+- **Every data table sorts by its columns.** Exempt: a matrix (a heatmap, a
+  calendar), a table the user edits where the order has a meaning, and columns of
+  controls (select, actions).
+- **Sort header:** the text is a `<button>` (keyboard, 24px target) and the
+  `<th>` carries `aria-sort`. A muted two-way arrow shows at rest, a directional
+  arrow on the active column: touch has no hover.
+- **Sort cycle:** the natural direction of the column (title ascending, counts
+  descending), then the reverse, then the server order. Empty cells stay last,
+  and ties keep a stable key (the name).
+- **A sort covers the whole set, not what is on screen.** A paged or cut-off
+  list sorts on the server, a new sort starts at page 1, and the page links keep
+  the sort. Sort in the browser only a table that holds every row. There, keep
+  sort and filter outside the node that HTMX swaps, and apply them again.
 - **Filters add up, they do not replace each other.** Independent flags (in
   library, completed) combine with AND. Exclusive states of one attribute
   (not started, reading, caught up) combine with OR inside their group. One
   shared filter bar for every list, so the filters do not differ per page.
-- **Sort shows its direction.** A caret on the active key; a second press
-  flips it. Each key has a natural default direction (title asc, counts desc).
-- **Sort in the browser for a table that is fully on the page.** The header text is a
-  `<button>` (keyboard, 24px target), and the `<th>` carries `aria-sort`. The cycle is
-  natural direction, then the reverse, then the server order. Empty cells stay last in
-  both directions, and ties keep a stable key (the name). The sort and the filter
-  survive an HTMX swap of the table: keep the state outside the swapped node and
-  re-apply it after the swap. A control that can change the sort order of groups (an
-  "Online first" checkbox, on by default) sits with the filter, not in the table.
+  A control that changes the group order (an "Online first" checkbox) sits with
+  the filter, not in the table.
 - **One table for items that differ by state, not one table per state.** Split tables
   force different columns and hide the sort. Put the state in the sort (state first,
   then the chosen column) with a checkbox to turn it off. A cell that does not apply
   shows a dash.
-- **Order of a list page: heading, filter, the add button, the bulk bar, the table.**
-  The filter and the add button belong to the list, so they sit under its heading and
-  directly above the table, never above the heading.
 - **Selection surfaces a batch-action bar**; while it's active, disable per-row
   inline actions (Carbon) so the two action scopes don't compete.
 - Text left-aligned, numbers right-aligned. Density is a first-class control
@@ -108,12 +109,21 @@ Match **scope + urgency + persistence** to the channel - don't pick by looks:
 - **The identity column never wraps; one text column absorbs the width.** Let
   the table size its columns by content (`table-layout: auto`, `white-space:
   nowrap`), give the free-text column `width: 100%; max-width: 0` with
-  `overflow: hidden; text-overflow: ellipsis`, and put the full text in a
-  `title`. A cell with more lines than fits shows its first line and `...`.
+  `overflow: hidden; text-overflow: ellipsis`, and show the full text on the
+  detail view or in a tooltip (below). A cell with more lines than fits shows its first line and `...`.
   Column headers may wrap, so the other columns stay narrow.
 - **Distinguish rows** with zebra striping or subtle row borders, never color
   alone. **Virtualize** lists beyond ~50 rows (render only what's on screen) to
   keep scrolling at 60fps.
+
+### List sections and page sections
+
+- **A list section has a fixed order.** Heading, then the description (one or two static sentences, right under the heading), then the filter, then the button that adds a new entry (the primary button of the section; an inline form when it needs one or two fields), then the bulk bar, then the table. Filter and button never sit above the heading. The table is always there: an empty list is one row with `No <things> yet.` in the table, never a sentence in place of it. Hints about special cases go below the table, and most lists need none. Row actions (Remove, Activate) sit in the last column.
+- **Sections of a long page are set apart**: a rule above each section and room around it, not only a heading. The buttons of an action stand at the left, like every other button of a section; only the single submit button of a short form is centred.
+- **A link that starts a task or opens a section looks like a button** (it stays
+  an `<a>`), not like prose.
+- **Buttons of one group go one to a line**, equal in width, and full width on a
+  phone.
 
 ### Edit a text in place (a comment, a note)
 
@@ -131,21 +141,23 @@ Two standard forms. Pick by how costly a wrong save is:
 
 ### Editable table rows (add/remove)
 
+- **A table that is edited keeps a readable width.** Give the table a minimum width and let it scroll sideways on a phone; do not squeeze the columns. Every control in it is at least 44px high. A field that differs from its saved value is marked yellow, so the user sees that Save is needed. After a save that does not reload the page, the saved fields turn green for a moment, and the saved values become the new baseline.
+
 A table the user edits in place (DNS records, line items, key/value pairs) is
-a form whose fields happen to be arranged as rows, not a data table — treat
+a form whose fields happen to be arranged as rows, not a data table - treat
 adding and removing a row as explicit actions, not table furniture:
 
 - **An explicit "+ Add row" button, never an auto-appended blank row.** A row
-  that appears on its own — on load, or right after the last one gets used —
+  that appears on its own - on load, or right after the last one gets used -
   reads as an existing entry, not an empty slot waiting for input, especially
   once the table already has real data above it. Nothing exists until the user
   asks for a new row.
 - **A blank row's own delete button is the tell that it's not deliberate.** If
   a spare row is always present, its delete button appears to do nothing (removing
-  it just produces an identical replacement) — the same auto-append that misleads
+  it just produces an identical replacement) - the same auto-append that misleads
   about existence also breaks the control that should fix it.
 - **Number the rows if any validation message will ever refer to one by
-  position** ("row 3 needs a value") — an unnumbered table makes that message
+  position** ("row 3 needs a value") - an unnumbered table makes that message
   unreadable. Recompute numbers after every add/delete, not once at render:
   a number frozen at initial render goes wrong the first time a row is added or
   removed above it.
@@ -172,18 +184,23 @@ adding and removing a row as explicit actions, not table furniture:
 - Group and divide long menus; destructive items last, visually separated.
   Reposition to stay in the viewport (flip/nudge). Keep labels short.
 
-### Tooltip vs popover
+### Tooltips and popovers
 
-- **Tooltip holds only non-essential, plain text.** Never essential info,
-  actions, or rich/formatted/interactive content - that's a **popover**.
-- Additional, not redundant - don't just repeat the visible label. Must trigger
-  on **hover *and* focus** and be keyboard/touch reachable (hover-only excludes
-  keyboard and touch users). For a disabled control, say how to enable it.
-- **Pair the trigger with a visible icon on the control itself.** Touch has no
-  hover, so a tooltip with no on-screen cue is undiscoverable until someone
-  taps blindly. A small `(i)`/`?` glyph on the button tells the user a tooltip
-  exists before they touch or focus it.
-
+- **A tooltip holds only non-essential, plain text** that adds to the label.
+  Actions, rich content or essential information need a **popover**. For a
+  disabled control, say how to enable it.
+- **Hover is not a touch event.** With hover: the tooltip shows on hover and on
+  `:focus-visible`, above its control. For a large preview of a table row: beside
+  the row, centred on it, with a caret, never over the hovered item.
+- **On touch it is a toggletip:** a tap opens it in the flow of the page, right
+  under its control (never an overlay that can cover a button). The next touch
+  elsewhere, a scroll or Escape closes it. No `:hover` or `:focus-within` there:
+  they stay on after the tap.
+- **Keep a visible ⓘ icon** so the tip can be found. A tooltip inside a label must
+  not toggle the control of the label.
+- Sources: [Inclusive Components](https://inclusive-components.design/tooltips-toggletips/),
+  [Pearson](https://accessibility.pearson.com/resources/component-library/tooltips-and-toggletips),
+  [Primer](https://primer.style/accessibility/tooltips/).
 - **Warning mark on a value:** a value that is entered but not yet valid (an
   unconfirmed email) gets a yellow warning icon next to it, with a tooltip that
   states the reason. The icon is a focusable `button` so keyboard and touch
@@ -218,7 +235,8 @@ adding and removing a row as explicit actions, not table furniture:
 - **An empty state is a designed state, not a blank.** Always tell the user what
   to do next (a CTA or guidance). The message/description is the required part.
 - **Empty table: keep the table and its header, put the message in one
-  full-width row** (`colspan` = column count) with the next action in it. The
+  full-width row** (`colspan` = column count), with the next action in it unless
+  an add button already sits above the table. The
   header tells the user what will appear here. Design systems differ (Carbon
   replaces the table; Supabase keeps the header); we keep it, and the message
   stays inside the table so a screen reader still gets the table semantics.
@@ -240,6 +258,8 @@ adding and removing a row as explicit actions, not table furniture:
 
 ### Form field conventions
 
+- **A radio group is for a choice that the same form submits.** A setting that holds one value (the payment method of a plan) is a label and value pair with a button to add or change it, never a table: a table of one row that is always "current" says nothing. List the other options below only when there are others, each with a "Use ..." button. A real table belongs where there are many entries (all payment methods of the account). A radio plus a separate Change button asks for two steps.
+- **A radio or checkbox is vertically centred with its label**, also when the label is two lines.
 - **Mark the minority.** If most fields are required, mark the *optional* ones;
   if most are optional, mark the *required* ones. Never mark both.
 - **Helper text (persistent, before input) and error message (after validation)
@@ -249,12 +269,10 @@ adding and removing a row as explicit actions, not table furniture:
   Validating every keystroke from the start is noisy; blur-first is the durable
   default. (Server-side validation still authoritative.)
 - Vertical layout (label above input) is the mobile-safe default.
-- **Width: forms, inputs and prose use the page container's width.** A form
-  capped narrower than its container, next to a full-width panel, looks
-  broken. Choose one width for the page and let everything fill it. A very
-  wide container reads worse for long paragraphs; if you accept that, raise
-  the line-length check of `frontend-verify` (`--max-ch`) to match, do not
-  leave it failing.
+- **One page, one width.** A form or settings page uses a narrow container
+  (about 75ch) that every element fills: a capped form next to a full-width panel
+  looks broken. A table page uses a wide container, and its running prose stays
+  within 75ch.
 
 ## Form & service-design flow patterns
 
@@ -275,7 +293,7 @@ accessibility-first services. Adopt for any long or important form.
   reference number, and "what happens next" - never just bounce back to a list.
 - **Task-list pattern** (non-linear, resumable): for long multi-section services,
   a landing page listing sub-tasks each tagged Completed / In progress / Cannot
-  start yet. Distinct from a linear progress tracker (see SKILL.md §7) - use it
+  start yet. Distinct from a linear progress tracker (see SKILL.md section 7) - use it
   when sections can be done in any order across sessions.
 - **Eligibility gate / start page.** State what the service does, who it's for,
   and how long it takes before the user commits; filter out ineligible users up
