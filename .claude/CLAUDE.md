@@ -16,7 +16,7 @@
 - **Run `git branch --show-current` right before every commit.** Another process can switch the branch of the checkout. Run it in its own call and read the answer before you commit.
 - **Another session can work in the same repo.** Run `git status` before a commit and stage by path, never `git add -A`: its uncommitted files are not yours. That session can commit in the middle of yours.
 - **"Merge" means `git merge`.** Do not rebase the branch first: the auto-mode classifier denies a rewrite of history that nobody asked for.
-- **Delete a branch after you merge it.** Use `git branch -d`, which refuses an unmerged branch. Delete a branch that `-d` accepts at once, without asking, also an old one from an earlier session. Never use `-D` without asking.
+- **Delete a branch after you merge it.** Use `git branch -d`, which refuses an unmerged branch. Delete a branch that `-d` accepts at once, without asking, also an old one from an earlier session. Never use `-D` without asking. When the user says "merge it", also delete the merged branch on the remote, without asking.
 - **Push only what the user asked you to push in this turn.** The auto-mode classifier denies a push of a follow-up commit. Commit it, then give the user the `! git push` command.
 
 ## Shell Commands: One Step Per Call
