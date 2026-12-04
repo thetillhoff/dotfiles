@@ -1,6 +1,8 @@
 ---
 name: ui-ux-best-practices
 description: >
+  Load brand-design too when the work picks colours or fonts, or touches a
+  header, page head, new site or app, logo, favicon or link preview.
   Battle-tested UI and UX principles plus implementation craft for any
   user-facing interface - web, mobile, consumer product, or internal operator
   tool. Covers layout, hierarchy, typography, color and theming (palettes,
@@ -21,8 +23,7 @@ description: >
   "email template", "letter", "invoice layout", "customer communication".
   Principles-and-implementation layer - invoke alongside frontend-design or
   hallmark for aesthetic direction. NOT for: copy/content (copywriting),
-  charts/data viz (dataviz), design-system specs (design-system), or HTMX
-  patterns (htmx).
+  charts/data viz (dataviz), or HTMX patterns (htmx).
 ---
 
 # UI & UX Best Practices
@@ -62,15 +63,13 @@ Reference files, consulted on demand:
   tokens, durations, enter/exit, stagger, `prefers-reduced-motion`, gestures.
 - `references/performance.md` - Core Web Vitals (LCP/INP/CLS): what moves each,
   font loading, perceived-performance, budgets.
-- `references/color-and-theming.md` - colour meaning, choosing a palette (+
-  generator tools), design-token tiers, and dark mode.
+- `references/color-and-theming.md` - design-token tiers and dark mode.
 - `references/mobile-touch.md` - touch targets, thumb zones, hover/pointer
   capability, mobile keyboards (`inputmode`/`enterkeyhint`), viewport & safe-area.
 - `references/i18n-rtl.md` - text expansion, RTL mirroring + logical properties,
   locale-aware formatting, script/font coverage.
-- `references/social-images.md` - link preview images (`og:image`) and static
-  brand assets.
-- `references/brand-mark.md` - small marks and tab icons (favicon).
+- Logo, favicon, brand colour and font, colour meaning, palette choice, link
+  preview images: the **brand-design** skill. Load it together with this one.
 
 ## 1. Start with the user, not the screen
 
@@ -546,8 +545,8 @@ controls, defaults and URL parameters. Two lists or two buttons for one job make
 the user guess which comes first.
 
 **A link preview image (`og:image`) or another static brand asset** has its own
-rules: what it may show, size, legibility, format and tags. Read
-`references/social-images.md`.
+rules: what it may show, size, legibility, format and tags. Load the
+**brand-design** skill.
 
 **Whole numbers by default.** A design value (colour lightness, chroma, hue,
 size, spacing, radius, shadow, duration, opacity) is a whole number or a short

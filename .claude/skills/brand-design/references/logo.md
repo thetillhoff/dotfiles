@@ -2,11 +2,16 @@
 
 ## Judge a logo
 
-No standard says what a good logo is. These are the tests.
+No standard says what a good logo is. A logo identifies; it seldom describes,
+and it gets its meaning from the product over time. Paul Rand names
+distinctive, visible, usable, memorable, universal, durable and timeless. [A]
+[essay, 1991](https://www.paulrand.design/writing/articles/1991-logos-flags-and-escutcheons.html)
+This view conflicts with the study on descriptive logos below: for an unknown
+product, lean to a mark that hints at what it does. [O]
 
 | Test | Pass when | Label |
 | ---- | --------- | ----- |
-| Appropriate | The character fits the product and its audience. | [A] [CGH rules](https://logogeek.uk/podcast/sagi-haviv/) (not read) |
+| Appropriate | The character fits the product and its audience. | [A] [Haviv](https://logogeek.uk/podcast/sagi-haviv/) |
 | Distinctive | It is not confused with the neighbours in a tab row or a store list. | [A] same |
 | Simple | A person can draw it from memory after two looks. | [A] same |
 | Says what it is | An unknown product shows in picture or name what it does. | [A] study: descriptive logos helped brand equity ([Luffarelli et al., JMR 2019](https://sussex.figshare.com/articles/journal_contribution/Let_the_logo_do_the_talking_the_influence_of_logo_descriptiveness_on_brand_equity/23483705), not read) |
@@ -14,6 +19,27 @@ No standard says what a good logo is. These are the tests.
 | One colour | It works in plain black and in plain white. | [A] |
 | Surfaces | It works on light and on dark, also without its background tile. | [O] |
 | Explains itself | A person who sees it cold names roughly what the shapes are. | [O] |
+
+Findings on shape, from a study of 195 logos: natural (recognisable) forms,
+harmony and moderate detail helped recognition and affect. [A] study
+([Henderson and Cote 1998](https://www.semanticscholar.org/paper/Guidelines-for-Selecting-or-Modifying-Logos-Henderson-Cote/1bfc905070fa54904137a7770bd93a5816124387), not read)
+
+An asset is distinctive in the marketing sense when buyers of the category link
+it to this brand and to no other. That needs a survey and years of use, so never
+claim it for a new mark. [A] (Ehrenberg-Bass, not read)
+
+## Draw and correct
+
+- Take the shapes from a real part of the product. Say in one line what each
+  shape stands for: a reader often does not see it. [O]
+- Replace the default icon of the build tool. [O]
+- A grid guides; the eye decides. Round shapes overshoot flat ones to look the
+  same height. [A] [optical corrections](https://logogeek.uk/logo-design/optical-corrections/)
+- Light shapes on dark look heavier than the same shapes reversed: thin the
+  reversed version. [A] same
+- Dim tones and thin parts disappear at 16px. [O]
+- A tile in the colour of the surface behind it disappears: the shapes must work
+  without its edge. [O]
 
 Liking is not a test. Ask the user what the mark says, then whether that is right.
 

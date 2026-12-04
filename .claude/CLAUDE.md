@@ -435,7 +435,7 @@ Several skills overlap on UI/design work. Route by intent:
 | UX principles + implementation craft (components, motion/animation, a11y, performance, responsive/mobile, color/theming), critique, operator/internal/admin tools | ui-ux-best-practices (absorbed operator-ui + interface-kit) |
 | HTMX server-rendered patterns | htmx |
 | Charts / data viz | dataviz |
-| DESIGN.md spec documents | design-system |
+| Logo, favicon, brand colour and font, link preview image - load it together with the UI skills above | brand-design |
 | Verifying a built frontend - a11y scan, viewport sweep, keyboard path | frontend-verify |
 
 If this cluster changes - a skill is added, removed, renamed, or merged - this table goes stale. Tell me so I can update it.

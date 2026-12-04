@@ -1,13 +1,14 @@
 ---
 name: brand-design
 description: >
-  Logo, brand colour, brand typography and corporate design: design or judge a
-  logo, wordmark, lockup, favicon, app icon, maskable icon or avatar, choose
-  brand colours and fonts, export the asset files and write the brand doc of a
-  repo. Use whenever the user mentions a logo, favicon, tab icon, app icon,
-  brand, corporate design, identity, brand colour or brand font, also for "does
-  this icon work?" or "the site needs a mark". NOT for UI layout or theme code
-  (ui-ux-best-practices), page aesthetics (hallmark) or chart colours (dataviz).
+  Logo, favicon, app icon, avatar, brand colour, brand font, palette choice,
+  link preview image (og:image), corporate design and brand doc. Load it
+  ALONGSIDE ui-ux-best-practices, hallmark or frontend-design, without being
+  asked, whenever their work creates a new site, app or landing page, picks or
+  changes colours or fonts, builds a header or page head, or restyles a
+  product. Also use for "does this icon work?" or "the site needs a mark". For
+  UI layout and theme code load ui-ux-best-practices with it; chart colours
+  belong to dataviz.
 ---
 
 # Brand design
@@ -33,45 +34,68 @@ platform that the work depends on.
 | Favicon, app icons, maskable, avatars, light and dark | `references/icons.md` |
 | Brand colour and brand typography | `references/colour-and-type.md` |
 | Brand doc for the repo | `references/brand-doc.md` |
-| Lessons on small marks | `ui-ux-best-practices/references/brand-mark.md` |
-| Link preview image (`og:image`) | `ui-ux-best-practices/references/social-images.md` |
-| Colour meaning, palette roles and ramps, tokens, dark mode in CSS | `ui-ux-best-practices/references/color-and-theming.md` |
+| Link preview image (`og:image`) | `references/social-images.md` |
+| Design tokens and dark mode in CSS | `ui-ux-best-practices/references/color-and-theming.md` |
 | Chart colours and the palette validator (colour blindness) | `dataviz` skill |
 
 ## Process
 
-1. **Look first.** Read the product: name, current mark, colour tokens, fonts,
-   every place that shows the brand. Render the current mark with the sheet
-   (below) and say what fails. A repair can be enough: ask whether to repair or
-   to replace.
-2. **Ask.** One question at a time, and only what the repo does not answer:
-   - What does the product do, for whom, and what must the mark say about it?
-   - Where must it appear (tab, home screen, store, avatar, print, a partner page)?
+The order follows the usual research, strategy, design, application and upkeep
+([Wheeler's phases](https://www.logodesignlove.com/brand-identity-process), and
+the [Double Diamond](https://www.designcouncil.org.uk/our-resources/the-double-diamond/)). [A]
+
+1. **Research.** Read the product: name, mark, colour tokens, fonts, every place
+   that shows the brand. Render the current mark with the sheet (below). Put the
+   marks of the neighbours on the same sheet. [O] A repair can be enough: ask
+   whether to repair or to replace.
+2. **Brief.** Ask one question at a time, and only what the repo does not answer:
+   - What does the product do, for whom, and which character must the mark have?
+   - Where must it appear (tab, home screen, store, avatar, print, partner page)?
    - What stays (name, colour, current mark, font)?
-   - Which marks of neighbours or competitors must it not look like?
-   - Which marks does the user like or dislike, and why?
-   - Is there a plan to register a trademark?
-3. **Variants.** Show 3 to 5 marks that differ in idea, not only in colour or
-   radius. Give each one line: what its shapes stand for. [O]
-4. **Compare** on one sheet, at the same sizes and surfaces:
+   - Which neighbours must it not look like?
+   - Who decides? [A] ([Haviv](https://logogeek.uk/podcast/sagi-haviv/): meet them before you show a design)
+   - Is there a plan to register a trademark, in which countries?
 
-   ```sh
-   node <this skill>/scripts/sheet.js <out>.html current.svg a.svg b.svg
-   ```
-
-   Take the screenshot with the `playwright-bazzite` skill and look at it before
-   the user does. Score each mark against "Judge a logo" in
-   `references/logo.md`, with pass or fail per line and no total score. [O]
-   Recommend one.
-5. **Iterate.** Keep the favourite on the sheet, replace the others. Refine
-   (weight, spacing, colour) only after the idea is chosen. [O]
-6. **Deliver** only after the user picks:
+   Write the answers as 3 to 5 lines and get a yes. They are the criteria. [O]
+3. **Explore widely, in private.** Make many rough ideas: from the name, its
+   initial, what the product does, a real part of its UI. [A]
+   ([Hubbard](https://www.lessonsindesign.com/logo-design-process/)) At least 10,
+   from at least 3 of these sources. [O]
+4. **Silhouette first.** Draw in one colour. Add colour only after the shape is
+   distinctive. [A] (Haviv, Hubbard)
+5. **Cull and test** each idea on the sheet and against `references/logo.md`.
+   Search for look-alikes before the user sees it. [A]
+6. **Present 3 to 5** that differ in idea, not in colour or radius [O]. No
+   sketches: each one shown in context (tab, header, avatar) with one line of
+   reason. [A] (Haviv) Recommend one.
+7. **Decide by the brief,** not by liking. A new mark is rarely liked at first
+   sight [A] (Haviv). Ask what it says and which criterion it fails, not "do you
+   like it?" [A] ([NN/g](https://www.nngroup.com/articles/testing-visual-design/))
+8. **Refine** the chosen idea: optical corrections, spacing, then colour. Keep
+   the favourite on the sheet and replace the others. [O]
+9. **Deliver** only after the user picks:
    - the master SVG files (mark, lockups, one-colour), text converted to paths
-   - the files of `references/icons.md` for the places named in step 2, no more
+   - the files of `references/icons.md` for the places of the brief, no more
    - colour and font tokens in the token file that the product already has
    - usage rules in the brand doc (`references/brand-doc.md`)
    - the render source of each PNG or ICO, with the command that makes it
-7. **Check the real thing:** the tab, the home screen, the shared link.
+10. **Check the real thing** after the deploy: tab, home screen, shared link.
 
-Do not draw a mark close to a known brand. Before a public launch, tell the user
-that a trademark search is theirs to order; this skill cannot clear a mark. [O]
+The sheet:
+
+```sh
+node <this skill>/scripts/sheet.js <out>.html current.svg a.svg b.svg
+```
+
+Take the screenshot with `playwright-bazzite` and look at it before the user
+does. Score pass or fail per test, with no total. [O]
+
+## Trademark
+
+- Invented, arbitrary and suggestive names and signs are strong; descriptive and
+  generic ones are weak or cannot be registered (US). [S]
+  [USPTO](https://www.uspto.gov/trademarks/basics/strong-trademarks)
+- A descriptive mark that explains an unknown product pulls against this. Say
+  so when the user plans to register. [O]
+- A search tool: [WIPO Global Brand Database](https://www.wipo.int/en/web/trademarks).
+  A search of your own does not clear a mark: the user orders the clearance. [A] (Haviv)

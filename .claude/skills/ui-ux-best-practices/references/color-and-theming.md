@@ -1,70 +1,9 @@
 # Color & Theming
 
-How to choose colors with intent and wire them into a maintainable token system.
-Builds on the **color-scheme relationships** (monochromatic, analogous,
-complementary, triadic…) in `frameworks.md` and the **traffic-light semantics**
-in SKILL.md §4 - this file covers meaning, palette selection, tools, and the
-token/dark-mode architecture.
-
-## What colors mean (choose with intent, verify per audience)
-
-Associations are real but **culture-dependent** - Western defaults below; verify
-for your audience (e.g. red = luck/prosperity in China, white = mourning in parts
-of Asia).
-
-- **Red** - urgency, error, passion, appetite (also luck in China). Stop/danger.
-- **Orange** - energy, affordability, playfulness; strong CTA accent.
-- **Yellow** - optimism, caution, attention; low contrast on white, hard to use
-  for text.
-- **Green** - success, growth, nature, money, "go".
-- **Blue** - trust, calm, stability, competence - why so many banks/enterprise/
-  SaaS brands are blue (also why it's a safe, overused default).
-- **Purple** - luxury, creativity, wisdom; overused as an AI/tech gradient (avoid
-  the purple-to-pink slop).
-- **Black** - luxury, sophistication, power. **White** - clean, simple, space.
-  **Gray** - neutral, professional; the default "nothing's wrong, just info".
-- **Brown/earth** - natural, rugged, warm.
-
-Match hue to the product's positioning and to state semantics (§4) - never paint
-a neutral info element with a warning hue.
-
-## Choosing a palette for a product/brand
-
-1. **Start from one brand/primary hue** that fits the positioning (trust →
-   blue-ish; energy → warm), then build relationships from it (a scheme from
-   `frameworks.md`), not a pile of unrelated colors.
-2. **Roles, not a rainbow.** A workable palette is roughly: one **primary**
-   (brand + primary actions), one **neutral ramp** (5-10 grays for text,
-   borders, surfaces - this is 90% of the UI), optional one **accent/secondary**,
-   plus the **semantic set** (success/warning/error/info). Dominant color with
-   sharp accents beats evenly-spread color - let neutrals carry most of the page.
-3. **Generate tints/shades as a ramp** (e.g. 50→900) so you have consistent steps
-   for surfaces, hovers, and borders - don't eyeball one-off lightnesses.
-4. **Design in a perceptual space** (OKLCH/HSL) so steps look evenly spaced and
-   lightness is predictable; raw hex/RGB math isn't perceptually uniform.
-5. **Validate contrast early** (§4, accessibility-wcag.md): text ≥ 4.5:1, UI/
-   non-text ≥ 3:1, in **both** light and dark. A pretty palette that fails
-   contrast is unusable. Check color-blind safety (don't rely on hue alone).
-6. **Restraint** - fewer colors, used consistently, reads as designed; many
-   colors read as AI slop (§11).
-
-### Palette generator tools
-
-Fast starting points - generate, then hand-tune for contrast and consistency:
-
-- [Coolors](https://coolors.co/) - fast scheme generator, spacebar to iterate.
-- [Adobe Color](https://color.adobe.com/) - color wheel with harmony rules +
-  accessibility/contrast tools; [wheel](https://color.adobe.com/create/color-wheel).
-- [Paletton](https://paletton.com/) - classic harmony (mono/complementary/
-  triad/tetrad) explorer.
-- [Colorkit](https://colorkit.co/color-palette-generator/) and
-  [ColorUI](https://colorui.io/) - palette + tint/shade ramp generation.
-- [Canva](https://www.canva.com/colors/color-palette-generator/) /
-  [Figma](https://www.figma.com/color-palette-generator/) - generators, incl.
-  extract-from-image.
-- [Color Harmony Generator](https://www.colorharmonygenerator.com/) and
-  [Unschooled](https://www.unschooled.art/color-scheme-generator/) - harmony-rule
-  explorers.
+How to wire colors into a maintainable token system, with dark mode. Colour
+meaning, palette choice and generator tools are in
+`brand-design/references/colour-and-type.md`. The traffic-light semantics are in
+SKILL.md section 4.
 
 ## Design tokens - the theming architecture
 

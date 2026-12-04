@@ -1,8 +1,7 @@
 # Brand colour and brand typography
 
-Palette roles, ramps, tokens and dark mode are in
-`ui-ux-best-practices/references/color-and-theming.md`. This file adds what a
-brand needs on top.
+Tokens and dark mode in CSS are in
+`ui-ux-best-practices/references/color-and-theming.md`.
 
 ## Pick the brand colour
 
@@ -23,6 +22,57 @@ brand needs on top.
   [A] review ([Elliot and Maier 2014](https://www.annualreviews.org/content/journals/10.1146/annurev-psych-010213-115035), not read)
 - So never sell a hue as a proven effect ("blue builds trust"). Say "usual
   association", and let fit and distinction decide. [O]
+
+## Usual associations
+
+Western usage, not proven effects (see "Limits of colour meaning"). [A]
+
+- **Red** - urgency, error, passion, appetite. Luck in China.
+- **Orange** - energy, affordability, playfulness.
+- **Yellow** - optimism, caution. Low contrast on white.
+- **Green** - success, growth, nature, money, "go".
+- **Blue** - trust, calm, competence. Very common for software and banks.
+- **Purple** - luxury, creativity. Overused as a tech gradient.
+- **Black** - luxury, power. **White** - simplicity. **Grey** - neutral.
+- **Brown** - natural, rugged, warm. White means mourning in parts of Asia.
+
+## Build the palette
+
+1. **Start from one brand/primary hue** that fits the positioning (trust →
+   blue-ish; energy → warm), then build relationships from it (a scheme from
+   `ui-ux-best-practices/references/frameworks.md`), not a pile of unrelated colors.
+2. **Roles, not a rainbow.** A workable palette is roughly: one **primary**
+   (brand + primary actions), one **neutral ramp** (5-10 grays for text,
+   borders, surfaces - this is 90% of the UI), optional one **accent/secondary**,
+   plus the **semantic set** (success/warning/error/info). Dominant color with
+   sharp accents beats evenly-spread color - let neutrals carry most of the page.
+3. **Generate tints/shades as a ramp** (e.g. 50→900) so you have consistent steps
+   for surfaces, hovers, and borders - don't eyeball one-off lightnesses.
+4. **Design in a perceptual space** (OKLCH/HSL) so steps look evenly spaced and
+   lightness is predictable; raw hex/RGB math isn't perceptually uniform.
+5. **Validate contrast early** (see "Contrast and colour blindness"): text ≥ 4.5:1, UI/
+   non-text ≥ 3:1, in **both** light and dark. A pretty palette that fails
+   contrast is unusable. Check color-blind safety (don't rely on hue alone).
+6. **Restraint** - fewer colors, used consistently, reads as designed; many
+   colors read as AI slop (`ui-ux-best-practices` section 11).
+
+### Palette generator tools
+
+Fast starting points - generate, then hand-tune for contrast and consistency:
+
+- [Coolors](https://coolors.co/) - fast scheme generator, spacebar to iterate.
+- [Adobe Color](https://color.adobe.com/) - color wheel with harmony rules +
+  accessibility/contrast tools; [wheel](https://color.adobe.com/create/color-wheel).
+- [Paletton](https://paletton.com/) - classic harmony (mono/complementary/
+  triad/tetrad) explorer.
+- [Colorkit](https://colorkit.co/color-palette-generator/) and
+  [ColorUI](https://colorui.io/) - palette + tint/shade ramp generation.
+- [Canva](https://www.canva.com/colors/color-palette-generator/) /
+  [Figma](https://www.figma.com/color-palette-generator/) - generators, incl.
+  extract-from-image.
+- [Color Harmony Generator](https://www.colorharmonygenerator.com/) and
+  [Unschooled](https://www.unschooled.art/color-scheme-generator/) - harmony-rule
+  explorers.
 
 ## Contrast and colour blindness
 

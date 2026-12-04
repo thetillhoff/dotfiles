@@ -81,6 +81,8 @@ Only when an app exists.
   size. [A]
 - No text beyond one or two letters, no thin lines (Apple also warns against
   them [A]), at most two or three tones. [O]
+- Ship the tab icon as SVG, and use the same file next to the product name in
+  the link preview image. A mark without a background tile gets too small. [O]
 - A tab icon is a drawing of its own. It can drop parts of the full mark. [O]
 
 ## Make the files
