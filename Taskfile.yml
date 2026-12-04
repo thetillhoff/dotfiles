@@ -59,6 +59,8 @@ tasks:
         platforms: [darwin]
       - cmd: flatpak update -y
         platforms: [linux]
+      - cmd: flatpak uninstall --unused -y
+        platforms: [linux]
 
   update-system:
     desc: Update system (reboots only if the update needs it)
