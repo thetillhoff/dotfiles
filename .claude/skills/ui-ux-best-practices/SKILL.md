@@ -56,6 +56,13 @@ Reference files, consulted on demand:
   component library? The delivery-model taxonomy is in `frameworks.md`.)
 - `references/accessibility-wcag.md` - WCAG POUR, levels, 2.1/2.2 criteria, and
   the exact numbers behind the Accessibility section.
+- `references/strategy.md` - before the screens: planes of decision, lean
+  research, goal-directed design, simplify order, scan test, persuasion ethics.
+  Read it for a new product, a new flow, or "why do users not get it".
+- `references/layout-and-type.md` - spacing scale, grid, type measure, and the
+  flow of content and marketing pages. Read it for any new page layout.
+- [Modern Web Guidance](https://developer.chrome.com/blog/modern-web-guidance-v1) -
+  platform guides with Baseline data for coding agents. Check a new web API there.
 - `references/web-implementation.md` - concrete web recipes: responsive images
   (`<picture>`/srcset), modern CSS, named layout recipes, and visual polish
   (shadows, z-index scale, font smoothing).

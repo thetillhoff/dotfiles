@@ -2,7 +2,8 @@
 name: brand-design
 description: >
   Logo, favicon, app icon, avatar, brand colour, brand font, palette choice,
-  link preview image (og:image), corporate design and brand doc. Load it
+  link preview image (og:image), corporate design and brand doc, brand
+  positioning, voice, archetype and product or company name. Load it
   ALONGSIDE ui-ux-best-practices, hallmark or frontend-design, without being
   asked, whenever their work creates a new site, app or landing page, picks or
   changes colours or fonts, builds a header or page head, or restyles a
@@ -30,6 +31,7 @@ work depends on.
 
 | Topic | Read |
 | ----- | ---- |
+| Position, values, voice, archetype, product name, shareability | `references/strategy.md` |
 | Logo criteria, types, lockups, clear space, minimum size | `references/logo.md` |
 | Favicon, app icons, maskable, avatars, light and dark | `references/icons.md` |
 | Brand colour and brand typography | `references/colour-and-type.md` |

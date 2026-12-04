@@ -54,6 +54,9 @@ Western usage, not proven effects (see "Limits of colour meaning"). [A]
    contrast is unusable. Check color-blind safety (don't rely on hue alone).
 6. **Restraint** - fewer colors, used consistently, reads as designed; many
    colors read as AI slop (`ui-ux-best-practices` section 11).
+7. **Share of area: 60-30-10** (neutral, secondary, accent). Then view the page in
+   greyscale: buttons and headings must still stand out. [A]
+   ([Omni](https://www.omnicalculator.com/how-to-choose-website-colors))
 
 ### Palette generator tools
 
