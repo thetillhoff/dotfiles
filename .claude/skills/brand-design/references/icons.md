@@ -87,5 +87,6 @@ Only when an app exists.
 
 ## Make the files
 
-Render PNG files from the SVG with Playwright (`playwright-bazzite`), and build
-the ICO with ImageMagick in Docker. Commit the SVG sources and the command.
+Render PNG files from the SVG with Playwright (`playwright-bazzite`). A
+one-image ICO is a 22-byte header around the PNG, so the same script can write
+it. Commit the SVG sources and the script.
