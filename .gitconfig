@@ -38,3 +38,5 @@
     path = ~/code/thetillhoff/.gitconfig
 [includeIf "gitdir:~/code/cloudastro/"]
     path = ~/code/cloudastro/.gitconfig
+[rebase]
+	autoStash = true
