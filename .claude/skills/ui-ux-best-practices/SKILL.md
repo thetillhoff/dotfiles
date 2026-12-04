@@ -70,6 +70,7 @@ Reference files, consulted on demand:
   locale-aware formatting, script/font coverage.
 - `references/social-images.md` - link preview images (`og:image`) and static
   brand assets.
+- `references/brand-mark.md` - small marks and tab icons (favicon).
 
 ## 1. Start with the user, not the screen
 
