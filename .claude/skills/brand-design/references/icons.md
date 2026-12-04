@@ -33,8 +33,10 @@ single-page app often answers a missing file with 200 and its HTML page. [O]
 
 ## Light and dark
 
-- A media query inside the SVG changes the tab icon in some browsers. Reports on
-  Safari conflict ([one](https://favseed.cevdet.ch/guides/dark-mode-favicon), not read). [A]
+- A media query inside the SVG changes the tab icon in some browsers. Safari
+  shows SVG favicons [from 26.0](https://caniuse.com/link-icon-svg); no source
+  says whether it applies the query. Test on a device. [A]
+  ([favseed](https://favseed.cevdet.ch/guides/dark-mode-favicon))
 - The default colours of the SVG must therefore work on a light and on a dark
   tab bar without the query. [O]
 - PNG and ICO files cannot switch. A tile with its own background is the safe
@@ -45,7 +47,7 @@ single-page app often answers a missing file with 200 and its HTML page. [O]
 The platform cuts its own shape out of the icon.
 
 - Keep all that matters inside a centred circle with a radius of 40% of the
-  width. The outer 10% edge can be cut. [S]
+  smaller side. The outer 10% edge can be cut. [S]
   [Manifest](https://www.w3.org/TR/appmanifest/) (a Working Draft),
   [web.dev](https://web.dev/articles/maskable-icon)
 - Opaque background to the edges, no rounded corners of your own. [A] web.dev
@@ -72,7 +74,9 @@ Only when an app exists.
   many services crop to a circle. [A]
 - LinkedIn page logo: 400x400 recommended, 268x268 minimum, transparency shows
   white. [S] [LinkedIn](https://www.linkedin.com/help/linkedin/answer/a563309)
-- GitHub: about 500x500, under 1 MB. [A] (not read, user profile docs)
+- GitHub profile picture: under 1 MB and under 3000x3000 [S], about 500x500
+  recommended [A]. The page says nothing about organisations.
+  [GitHub](https://docs.github.com/en/account-and-profile/reference/profile-reference)
 - Read the page of each other service before you export for it. [O]
 
 ## Draw for small sizes

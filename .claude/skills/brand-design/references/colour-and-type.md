@@ -18,8 +18,10 @@ Tokens and dark mode in CSS are in
 - Hue does shift how people rate a brand's character, and saturation and
   lightness matter too. [A] study
   ([Labrecque and Milne 2012](https://link.springer.com/article/10.1007/s11747-010-0245-y), not read)
-- Effects depend on context and culture, and the research field is still young.
-  [A] review ([Elliot and Maier 2014](https://www.annualreviews.org/content/journals/10.1146/annurev-psych-010213-115035), not read)
+- The research is at an early stage, with many limits and moderators. [A] review
+  ([Elliot and Maier 2014](https://doi.org/10.1146/annurev-psych-010213-115035), abstract)
+- Effects depend on conditions such as culture, gender, age and task. [A] review
+  ([Elliot 2015](https://www.frontiersin.org/articles/10.3389/fpsyg.2015.00368/full))
 - So never sell a hue as a proven effect ("blue builds trust"). Say "usual
   association", and let fit and distinction decide. [O]
 
@@ -81,8 +83,8 @@ Fast starting points - generate, then hand-tune for contrast and consistency:
   [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 - Colour is never the only carrier of information. [S]
   [1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)
-- About 8% of men of European descent have a red-green deficiency, women under
-  1%. [A] ([review](https://pubmed.ncbi.nlm.nih.gov/22472762/), not read)
+- About 8% of European Caucasian men and 0.4% of such women have a red-green
+  deficiency. [A] review ([Birch 2012](https://doi.org/10.1364/JOSAA.29.000313), abstract)
 - Parts of a mark that must stay apart differ in lightness, not only in hue.
   Check the grey column of the sheet. [A]
 - For a set of colours that carry data, run the validator of `dataviz`.

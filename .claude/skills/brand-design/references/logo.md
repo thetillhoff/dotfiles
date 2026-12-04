@@ -14,15 +14,21 @@ product, lean to a mark that hints at what it does. [O]
 | Appropriate | The character fits the product and its audience. | [A] [Haviv](https://logogeek.uk/podcast/sagi-haviv/) |
 | Distinctive | It is not confused with the neighbours in a tab row or a store list. | [A] same |
 | Simple | A person can draw it from memory after two looks. | [A] same |
-| Says what it is | An unknown product shows in picture or name what it does. | [A] study: descriptive logos helped brand equity ([Luffarelli et al., JMR 2019](https://sussex.figshare.com/articles/journal_contribution/Let_the_logo_do_the_talking_the_influence_of_logo_descriptiveness_on_brand_equity/23483705), not read) |
+| Says what it is | An unknown product shows in picture or name what it does. | [A] study, see below |
 | Small | The idea survives at 16px. | [O] |
 | One colour | It works in plain black and in plain white. | [A] |
 | Surfaces | It works on light and on dark, also without its background tile. | [O] |
 | Explains itself | A person who sees it cold names roughly what the shapes are. | [O] |
 
-Findings on shape, from a study of 195 logos: natural (recognisable) forms,
-harmony and moderate detail helped recognition and affect. [A] study
-([Henderson and Cote 1998](https://www.semanticscholar.org/paper/Guidelines-for-Selecting-or-Modifying-Logos-Henderson-Cote/1bfc905070fa54904137a7770bd93a5816124387), not read)
+Studies:
+
+- Descriptive logos raised evaluations, purchase intent and brand performance.
+  The effect was much weaker for familiar brands, and negative where the thing
+  described has bad associations. [A]
+  ([Luffarelli et al. 2019](https://doi.org/10.1177/0022243719845000), abstract)
+- From 195 logos: for high recognition, be very natural (a recognisable form),
+  harmonious and moderately elaborate. [A]
+  ([Henderson and Cote 1998](https://doi.org/10.1177/002224299806200202), abstract)
 
 An asset is distinctive in the marketing sense when buyers of the category link
 it to this brand and to no other. That needs a survey and years of use, so never
@@ -69,9 +75,9 @@ machine without yours. [S] Font licence: `colour-and-type.md`.
 
 No standard sets either one. [A]
 
-- Define clear space in a unit of the logo itself, so that it scales. Examples:
-  the logo height ([IBM](https://www.ibm.com/design/language/files/IBM_logo_guidelines_strategic_partners_v_1_2.pdf), not read),
-  the height of one letter ([Red Hat](https://redhat.com/en/about/brand/standards/red-hat-and-ibm-logos), not read). [A]
+- Define clear space in a unit of the logo itself, so that it scales. Example:
+  [Red Hat](https://redhat.com/en/about/brand/standards/logo) uses the height of
+  the letter "e", doubled for one of its logos. [A]
 - Start with half the mark height on each side, then check it in the real
   header. [O]
 - Set the minimum size per variant, from a render: the smallest height at which

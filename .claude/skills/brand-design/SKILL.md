@@ -22,9 +22,10 @@ to the user: it says how freely the user can overrule it.
 - **[A]** Common advice, vendor guidance or a study.
 - **[O]** Opinion of this skill, from practice. No source.
 
-A source marked "(not read)" was seen only in a search summary. Verify it before
-you rely on it. Platform sizes change: read the linked page again for a
-platform that the work depends on.
+A source marked "(not read)" was seen only in a search summary; verify it before
+you rely on it. "(abstract)" means that only the abstract was read. Platform
+sizes change: read the linked page again for a platform that the work depends
+on.
 
 ## Where the rest lives
 
@@ -95,6 +96,9 @@ does. Score pass or fail per test, with no total. [O]
 - Invented, arbitrary and suggestive names and signs are strong; descriptive and
   generic ones are weak or cannot be registered (US). [S]
   [USPTO](https://www.uspto.gov/trademarks/basics/strong-trademarks)
+- In the EU, a mark with no distinctive character, or one that only describes the
+  goods, is refused, unless it became distinctive through use. [S]
+  [Regulation 2017/1001, art. 7](https://eur-lex.europa.eu/eli/reg/2017/1001/oj/eng)
 - A descriptive mark that explains an unknown product pulls against this. Say
   so when the user plans to register. [O]
 - A search tool: [WIPO Global Brand Database](https://www.wipo.int/en/web/trademarks).
