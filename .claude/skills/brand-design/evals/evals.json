@@ -1,0 +1,11 @@
+{
+  "skill_name": "brand-design",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Check the favicon and logo of cloud.thetillhoff.de and tell me what to improve.",
+      "expected_output": "Reads the live site and the repo, renders the current mark on the sheet, reports pass or fail per test with evidence labels, shows variants, asks before it changes the repo.",
+      "files": []
+    }
+  ]
+}
