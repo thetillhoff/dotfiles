@@ -538,6 +538,12 @@ A native control beats a custom one. A plain button beats a styled one when the
 plain one communicates the same thing. Restraint is the tell of a real designer;
 excess is the tell of a generator. When unsure, cut it.
 
+**Extend the entry point that the user already uses; do not add a second one.** A
+new kind of work joins the existing action (the app's "Generate" also makes the
+new files), not a button of its own. A page that replaces a native one keeps its
+controls, defaults and URL parameters. Two lists or two buttons for one job make
+the user guess which comes first.
+
 **A link preview image (`og:image`) or another static brand asset** has its own
 rules: what it may show, size, legibility, format and tags. Read
 `references/social-images.md`.

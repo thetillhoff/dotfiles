@@ -11,6 +11,7 @@
 - **Run `git branch --show-current` right before every commit.** Another process can switch the branch of the checkout during a session. Run it in its own call and read the answer before you commit: a `branch && commit` chain commits on the wrong branch (it happened, on `main`).
 - **Another session can work in the same repo.** Run `git status` before a commit and stage by path, never `git add -A`: its uncommitted files are not yours. That session can commit in the middle of yours.
 - **`git rm` and `git mv` stage at once.** A later `git add <paths> && git commit` also commits that staged deletion, so it lands in the wrong commit. Run `git diff --cached --name-only` before each commit, or delete with plain `rm` and stage the deletion together with its own commit.
+- **"Merge" means `git merge`.** Do not rebase the branch first: the auto-mode classifier denies a rewrite of history that nobody asked for.
 - **Delete a branch after you merge it.** Use `git branch -d`, which refuses an unmerged branch. Delete a branch that `-d` accepts at once, without asking, also an old one from an earlier session. Never use `-D` without asking.
 - **Push only what the user asked you to push in this turn.** The auto-mode classifier denies a push of a follow-up commit. Commit it, then give the user the `! git push` command.
 - **A file can hold a hunk of another session.** Stage only your change: write `git show HEAD:<path>` plus your edit to a temp file, run `git hash-object -w <temp>`, then `git update-index --cacheinfo 100644,<hash>,<path>`, then commit. The working tree keeps the other hunk.
@@ -45,7 +46,8 @@
 - **YAGNI** (You Ain't Gonna Need It) — don't build for hypothetical future needs; later can scaffold for itself.
 - **SRP** (Single Responsibility Principle) — one unit does one job; split when a second unrelated reason to change appears.
 - **CoC** (Convention over Configuration) — follow existing patterns before inventing new ones.
-- **Fail fast** — surface errors at the boundary; don't swallow and continue silently.
+- **Fail fast** — surface errors at the boundary; don't swallow and continue silently. In a batch job, a fault of one item (missing, unreadable, broken) skips that item with a log line. Every other error stops the run (a full disk, a timeout, an unknown error).
+- **A feature that creates files or records also removes them**, on the same events that remove their source. Plan the cleanup with the creation: no orphans.
 - **Reference, don't restate** — in CLAUDE.md, AGENTS.md and skills, name a public standard, spec or well-known practice and stop. The next agent knows it as well as you do. Write down only what it cannot know: the choice between options, the exception, the project fact.
 - **Before you remove a feature, name what only it could do.** A UI can be the only way to change some state. Then check that another path really changes it, in the code that writes the state (a removed admin page left records that no job ever updated).
 
@@ -341,6 +343,7 @@ Stop because the work is at a clean point, not because the turn ran out. If a fo
 - Answer exactly what the user asked, and stop. A request for a command gets the command, with no explanation, no variants and no safety notes.
 - A yes/no question gets "yes" or "no". Add a clause only when the plain answer would be false or misleading. Never announce a caveat without stating it.
 - Add details only when the user asks for them, or when a step can destroy data or cost money.
+- Describe a fault or a risk as an example: what the user does, what the screen shows, what is lost. A list of internal names ("the block stays after a partial merge") is not understood.
 - Do not wrap a command in extra shell (`read -rs`, `unset`, pipes) unless the user asks. Leave a value the user must fill in as the last argument or as `<placeholder>`.
 
 ## Blog/Prose Writing Style
