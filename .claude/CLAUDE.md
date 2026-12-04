@@ -1,5 +1,10 @@
 # User CLAUDE.md
 
+## Skills
+
+- Use each skill that matches the topic, also when you think that you can do the task without it. A skill holds choices and gotchas that you cannot know.
+- Load the skill before the first step of the task. Do the same when a new topic comes up later.
+
 ## Git
 
 - Always use SSH URLs for `git clone`: `git@github.com:<owner>/<repo>.git` — never HTTPS.
@@ -175,7 +180,7 @@ To hide the noisy output of `assume`, redirect it (`source assume "<profile>" >/
 If something the user shows (a bucket name, an account ID, a resource that the repo does not
 create) suggests that the AWS console or CLI is on another account than the repo uses, say so
 at once, in one short message, and do nothing else. Example: "It seems you are not in AWS
-account <id>. Can you double check?" Name the account that the repo expects. Do not read the
+account `<id>`. Can you double check?" Name the account that the repo expects. Do not read the
 other project's code, do not explain the resources, and do not start work before the user answers.
 
 ### Git: cd then git, never git -C
