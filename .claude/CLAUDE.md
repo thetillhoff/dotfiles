@@ -3,6 +3,7 @@
 ## Git
 
 - Always use SSH URLs for `git clone`: `git@github.com:<owner>/<repo>.git` — never HTTPS.
+- **Before you change a file in a second repo (infra, a sibling), read its `AGENTS.md`.** Only the rules of the start repo load by themselves. A missed one there broke a deploy (a rule of the cluster for replicas).
 - Repo layout: `~/code/<owner>/<repo>/` — `.git` may be at any subdirectory level within, not necessarily the root. Locate it before running git commands.
 - Use `cd <path> && git <cmd>`, never `git -C <path> <cmd>`.
 - Superpowers skills must never run git commands.
@@ -104,7 +105,7 @@ Every comment is another thing to update, review, and re-read. A stale one is wo
 - **Falsification-first, not narrative-first.** Assume your latest result is wrong; try to break it before reporting. Don't build a story then defend it.
 - **State conclusions with their confounds.** "X, but Y isn't controlled" — never bare "X" when a variable moved alongside.
 - **Control the variable.** Two things changed together (e.g. a multiplier shifting both signal weight and total exposure) = you isolated nothing. Hold confounders constant.
-- **Never write a parser or adapter against an invented fixture.** Capture one real payload from the live endpoint FIRST, commit it as the fixture, then write the code. A fabricated fixture makes every test compare the code against your own assumption, so no test can fail on the one thing that is wrong.
+- **Never write a parser or adapter against an invented fixture.** Capture one real payload from the live endpoint FIRST, commit it as the fixture, then write the code. A fabricated fixture makes every test compare the code against your own assumption, so no test can fail on the one thing that is wrong. A trimmed fixture proves that a field exists, never that a field is absent: look at a full response before you say so.
 - **A surprising result is a measurement bug until proven otherwise.** Contradictions (0 trades + high exposure) → distrust the parse/instrument before the system.
 - **Empty output with exit 0 is not a result.** First check that the query looked in the right place, then trust the emptiness. Examples: a heredoc into `exec` without `-i` (see below); `kubectl get -n <wrong-ns>` or a `jq` filter on a field that does not exist. Re-run wide (`-A`, no filter) and narrow down.
 - **Verify the premise before building the fix.** One cheap measurement of the real bottleneck beats a confident assumption. Never optimize an unmeasured cost. A timeout or time budget comes from the run times of the real job in the real environment (several runs, slow ones included). A `curl` of one endpoint or a number in a comment is not that measurement: a 5 minute budget set from a guess failed every run of a job that takes 7 to 13 minutes.
@@ -131,7 +132,7 @@ Prefer scaffolding commands (`npm create`, `cargo new`, `go mod init`, `docker i
 
 ### Docker for Python and system-level runtimes
 
-Always run Python in Docker - never install Python packages on the host. Node.js is exempt (dependencies go into `node_modules`). See the `dev-environment` skill for the full rule set and Docker command patterns.
+Always run Python in Docker, also a one-off script that only edits or parses files. Never install Python packages on the host. Node.js is exempt (dependencies go into `node_modules`). See the `dev-environment` skill for the full rule set and Docker command patterns.
 
 ### cd then command, never flag-based directory override
 
@@ -203,6 +204,7 @@ When you give the user a command to run, make it easy to paste and run:
 - Values that you know (a URL, a name, a path) go into the command as they are. Make a variable of a known value only when the command uses it more than once, and put that variable after the ones to fill in.
 - A command longer than a few lines: write a script to the scratchpad that takes arguments. Give the user one short command that runs it.
 - The same applies to test commands, not only to fixes.
+- A command for the user runs in their normal checkout. Do not ask them to push from a temporary worktree: it reads like a script that they must run first. Use a worktree only while another session holds the checkout, and say why.
 
 A read-only guard in the tool is not proof of read-only. Say what the guard does not cover.
 
