@@ -343,7 +343,14 @@ target + swap + the right trigger:
   results container; server returns the rows/list fragment.
 - **Click-to-edit** - element with `hx-target="this" hx-swap="outerHTML"`; click
   swaps in an edit form; save `hx-put`s and returns the display markup; cancel
-  `hx-get`s it back. The element cycles display ↔ form.
+  `hx-get`s it back. The element cycles display ↔ form. One template renders both
+  modes (`editing` flag). A failed save returns the form with status 422 and the
+  typed text; the form needs `autofocus` on its field. Pattern choice (locked with
+  Edit/Save, or autosave): `ui-ux-best-practices`, "Edit a text in place".
+- **State outside the swap** - a client-side sort or filter of a swapped table keeps
+  its state in a variable or in an input outside the swap target, and re-applies in
+  `htmx:afterSettle`. Two `afterSettle` listeners that both restyle rows (zebra
+  stripes) must agree: count only the visible rows in both.
 - **Inline validation** - field wrapper `hx-post` on `change`, `hx-target="this"
   hx-swap="outerHTML"`; server returns the wrapper re-classed valid/error with an
   inline message.

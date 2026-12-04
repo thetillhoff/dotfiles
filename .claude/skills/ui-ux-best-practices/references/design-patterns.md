@@ -85,6 +85,20 @@ Match **scope + urgency + persistence** to the channel - don't pick by looks:
   shared filter bar for every list, so the filters do not differ per page.
 - **Sort shows its direction.** A caret on the active key; a second press
   flips it. Each key has a natural default direction (title asc, counts desc).
+- **Sort in the browser for a table that is fully on the page.** The header text is a
+  `<button>` (keyboard, 24px target), and the `<th>` carries `aria-sort`. The cycle is
+  natural direction, then the reverse, then the server order. Empty cells stay last in
+  both directions, and ties keep a stable key (the name). The sort and the filter
+  survive an HTMX swap of the table: keep the state outside the swapped node and
+  re-apply it after the swap. A control that can change the sort order of groups (an
+  "Online first" checkbox, on by default) sits with the filter, not in the table.
+- **One table for items that differ by state, not one table per state.** Split tables
+  force different columns and hide the sort. Put the state in the sort (state first,
+  then the chosen column) with a checkbox to turn it off. A cell that does not apply
+  shows a dash.
+- **Order of a list page: heading, filter, the add button, the bulk bar, the table.**
+  The filter and the add button belong to the list, so they sit under its heading and
+  directly above the table, never above the heading.
 - **Selection surfaces a batch-action bar**; while it's active, disable per-row
   inline actions (Carbon) so the two action scopes don't compete.
 - Text left-aligned, numbers right-aligned. Density is a first-class control
@@ -100,6 +114,20 @@ Match **scope + urgency + persistence** to the channel - don't pick by looks:
 - **Distinguish rows** with zebra striping or subtle row borders, never color
   alone. **Virtualize** lists beyond ~50 rows (render only what's on screen) to
   keep scrolling at 60fps.
+
+### Edit a text in place (a comment, a note)
+
+Two standard forms. Pick by how costly a wrong save is:
+
+- **Locked until Edit**: the text is read-only with an Edit button. Edit turns the text
+  into a field and the same button place becomes Save, with Cancel beside it. Save
+  returns to the read state. Use it for a value that others read or that is long-lived
+  (a comment on a record): a stray keystroke changes nothing.
+- **Autosave**: the field is always open. Save after a short pause, show the state in
+  the border colour and in a small label (Saving, Saved, Not saved) - never colour
+  alone. Use it for a draft or a low-cost value.
+- Either form: an error stays in the field and keeps the typed text; focus goes to the
+  field on Edit; a rule such as "required" is shown as an error text under the field.
 
 ### Editable table rows (add/remove)
 
