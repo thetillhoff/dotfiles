@@ -22,10 +22,9 @@ to the user: it says how freely the user can overrule it.
 - **[A]** Common advice, vendor guidance or a study.
 - **[O]** Opinion of this skill, from practice. No source.
 
-A source marked "(not read)" was seen only in a search summary; verify it before
-you rely on it. "(abstract)" means that only the abstract was read. Platform
-sizes change: read the linked page again for a platform that the work depends
-on.
+Cite only a source that was read. "(abstract)" means that only the abstract was
+read. Platform sizes change: read the linked page again for a platform that the
+work depends on.
 
 ## Where the rest lives
 

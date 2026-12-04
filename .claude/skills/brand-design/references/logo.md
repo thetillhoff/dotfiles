@@ -30,10 +30,6 @@ Studies:
   harmonious and moderately elaborate. [A]
   ([Henderson and Cote 1998](https://doi.org/10.1177/002224299806200202), abstract)
 
-An asset is distinctive in the marketing sense when buyers of the category link
-it to this brand and to no other. That needs a survey and years of use, so never
-claim it for a new mark. [A] (Ehrenberg-Bass, not read)
-
 ## Draw and correct
 
 - Take the shapes from a real part of the product. Say in one line what each

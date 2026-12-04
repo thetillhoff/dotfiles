@@ -15,9 +15,6 @@ Tokens and dark mode in CSS are in
 
 ## Limits of colour meaning
 
-- Hue does shift how people rate a brand's character, and saturation and
-  lightness matter too. [A] study
-  ([Labrecque and Milne 2012](https://link.springer.com/article/10.1007/s11747-010-0245-y), not read)
 - The research is at an early stage, with many limits and moderators. [A] review
   ([Elliot and Maier 2014](https://doi.org/10.1146/annurev-psych-010213-115035), abstract)
 - Effects depend on conditions such as culture, gender, age and task. [A] review
