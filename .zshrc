@@ -380,8 +380,8 @@ if [[ "$(uname -s)" == "Linux" ]]; then
     for path_to_open in "$@"; do
 
       # ( ... &) = run in the background, so the terminal stays free
-      # >/dev/null 2>&1 = hide the messages of the opened app
-      ( xdg-open "$path_to_open" >/dev/null 2>&1 & )
+      # systemd-cat = send app messages to the journal: journalctl --user -t open
+      ( systemd-cat --identifier=open xdg-open "$path_to_open" & )
 
     done
 
