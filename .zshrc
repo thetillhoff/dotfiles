@@ -363,6 +363,32 @@ _load_dir_completion() { [[ -f .completion.zsh ]] && source .completion.zsh }
 add-zsh-hook chpwd _load_dir_completion
 _load_dir_completion
 
+# open: macOS has it built in, so only Linux needs this one
+if [[ "$(uname -s)" == "Linux" ]]; then
+
+  open() {
+
+    # nothing to open: let xdg-open print its usage message
+    if [[ "$#" -eq 0 ]]; then
+      xdg-open
+      return
+    fi
+
+    local path_to_open
+
+    # xdg-open takes one thing at a time, so hand them over one by one
+    for path_to_open in "$@"; do
+
+      # ( ... &) = run in the background, so the terminal stays free
+      # >/dev/null 2>&1 = hide the messages of the opened app
+      ( xdg-open "$path_to_open" >/dev/null 2>&1 & )
+
+    done
+
+  }
+
+fi
+
 # pbpaste
 if command -v pbpaste >/dev/null 2>&1; then
   alias paste="pbpaste"
