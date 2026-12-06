@@ -9,7 +9,7 @@
 
 - Always use SSH URLs for `git clone`: `git@github.com:<owner>/<repo>.git`, never HTTPS.
 - **Before you change a file in a second repo (infra, a sibling), read its `AGENTS.md`.** Only the rules of the start repo load by themselves.
-- Repo layout: `~/code/<owner>/<repo>/`. The `.git` can be in any subdirectory. Locate it before you run git commands.
+- Repo layout: the user's own repos sit in `~/code/<repo>/` (`~/code/infra`, `~/code/tape`). Run `ls ~/code` before you guess a path: a wrong `cd` makes the next line of a chained command run in the wrong folder. The `.git` can be in any subdirectory. Locate it before you run git commands.
 - Use `cd <path> && git <cmd>`, never `git -C <path> <cmd>`.
 - Superpowers skills can commit. Never add their own files (specs, implementation plans, `docs/superpowers/`) to a repo.
 - **Start every new topic or feature from the latest upstream state.** Before you write code, run `git pull` on the current branch. Before you branch off `main`, check out `main` and pull it first.
@@ -25,6 +25,7 @@
 - Reason: the auto-mode classifier judges a whole call. One flagged part blocks all of it, and you cannot tell which part.
 - A call that the classifier denies: split it into single steps and run them one at a time. Do not rerun it whole. Do not work around a step that is denied alone.
 - Exception: steps that must share a shell, such as `source assume ...; aws sts get-caller-identity`. Their state is lost between calls.
+- Before a command that deletes, merges or renames files, say in one sentence what it touches and why that is safe, also in a throwaway test container. The user rejected an unannounced `rm /data/...` in a test container, because `/data` is also the name of the real library.
 
 ## Subagents
 
