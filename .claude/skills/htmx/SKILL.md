@@ -94,6 +94,11 @@ Most htmx UI patterns are just the right trigger modifier. Learn these:
 Combine them: `hx-trigger="input changed delay:400ms"` is the canonical
 type-to-search debounce.
 
+Put `changed` only on the control that holds the value. On a `<form>` or a
+wrapper it never fires, with no error, because that element has no value. Use
+`input delay:Nms` there. A test of the markup does not catch this: move the
+control in a browser and wait for the request.
+
 ## Stylesheet cache-busting
 
 Append a `?v=` query parameter to the main stylesheet `<link>` whenever the
