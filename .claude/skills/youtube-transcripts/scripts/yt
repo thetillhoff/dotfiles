@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Runs yt.py in Docker. Cache: $YT_CACHE (default ~/.cache/yt-transcripts).
+set -euo pipefail
+dir=$(cd "$(dirname "$0")/.." && pwd)
+cache=${YT_CACHE:-$HOME/.cache/yt-transcripts}
+mkdir -p "$cache"
+docker image inspect yt-transcripts >/dev/null 2>&1 || docker build -q -t yt-transcripts "$dir/docker" >&2
+exec docker run --rm -v "$dir/scripts:/app:ro,z" -v "$cache:/cache:z" yt-transcripts python -I /app/yt.py "$@"
