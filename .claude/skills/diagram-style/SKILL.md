@@ -31,6 +31,14 @@ Apply these rules to every diagram. Check them against the exported PNG, not aga
 - Different line types (solid, dashed) need a legend.
 - Draw the legend as a labeled container with one short vertical sample line per type. Put the label right of the line, not on it. Put it in a free corner. If no corner is free, put it below the content.
 
+## Generate the XML
+
+- `scripts/gen.js` builds a `.drawio` from unit coordinates: containers (`cont`), typed resources with icons and light fills (`res`), named arrows with waypoints (`edge`), and a legend (`legend`). Every position is a multiple of the 40 px unit. Copy it next to your diagram script and `require` it.
+- Icons are the vector `mxgraph.alibaba_cloud.*` stencils, one family, no network at export. Look up others with `find-shapes.js`.
+- A label on a vertical arrow sits beside the line (`voff`, `left`). A label on a horizontal arrow sits above it (`h`). `lx` moves a label along a multi-segment arrow.
+- Keep a label off container borders and titles. Right-align a container title when an arrow crosses it.
+- Split a diagram that needs more than about 40 units in one direction.
+
 ## Publish on Confluence
 
 - Export with the draw.io desktop CLI: `draw.io -x -f png -e -b 10 -s 1.5 -o <name>.drawio.png <name>.drawio`. The `-e` flag embeds the XML, so the PNG stays editable in draw.io. Look at the PNG before upload.
