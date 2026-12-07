@@ -15,14 +15,17 @@ description: >
   "shared library vs service", "queue/worker", "service status/health",
   "self-contained service". Also use when checking the stack config of
   each environment for missing or unused keys ("config check"). Also use
-  for retry or backoff logic, scrapers, and cron schedules.
+  for retry or backoff logic, scrapers, and cron schedules. Also use for any
+  authentication or user account design, also in a single app: login,
+  passkeys, sessions, tokens, invites, sign-up, roles, locking or disabling
+  users.
 ---
 
 # Microservice Architecture
 
 Principles for a fleet of cooperating backend services behind a broker. Distilled from a real ML-pipeline landscape; written to generalize. Each principle leads with the *why* - apply judgement, don't cargo-cult.
 
-A small serverless app (a few Lambdas, one table, a sweep) is not a fleet. Only the sections "Config check per environment", "Fail loud, fail durably", "Spec discipline" and "Operational hygiene" apply to it. The broker, transport and fleet-status sections do not.
+A small serverless app (a few Lambdas, one table, a sweep) is not a fleet. Only the sections "Config check per environment", "Fail loud, fail durably", "Spec discipline", "Operational hygiene" and "Authentication lives in the backend" apply to it. The broker, transport and fleet-status sections do not.
 
 ## The two load-bearing rules
 
@@ -119,6 +122,16 @@ A CNAME alone does not redirect: the browser stays on `www`. Use a proxied `www`
 ## State ownership
 
 Each piece of state has exactly one owner; everything else derives or reads through a contract. Don't let two services write the same table or two components cache the same fact - they drift. When you need a fact in two places, pick the owner and have the other read it (or read the broker's shared result), rather than duplicating the write path.
+
+## Authentication lives in the backend
+
+The backend (the service that owns the data) issues, checks and revokes credentials. A frontend or gateway never decides who a user is. It stores the token and forwards it. The backend must refuse an unauthenticated call on its own, with no help from the network.
+
+- Do not let the frontend send a trusted "user id" header. Anyone who reaches the backend can forge it.
+- A network boundary (VPN, tailnet, private subnet) is a second layer. It never replaces the check in the backend.
+- Every client uses the same endpoints and tokens: the web frontend, a mobile app, a script. A client differs only in where it stores the token.
+
+Read [references/auth.md](references/auth.md) before you design login, passkeys, sessions, invites, account states or roles.
 
 ## Config check per environment
 
