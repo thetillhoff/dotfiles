@@ -29,7 +29,7 @@ Apply these rules to every diagram. Check them against the exported PNG, not aga
 
 - Name every arrow. A label must never hide the arrow or the line: no label background on a straight horizontal line, and more space when the label is wide.
 - Different line types (solid, dashed) need a legend.
-- Draw the legend as a labeled container with one short vertical sample line per type. Put the label right of the line, not on it. Put it in a free corner. If no corner is free, put it below the content.
+- Draw the legend as a labeled container with one short horizontal sample line per type. Put the label right of the line, not on it. Put it in a free corner. If no corner is free, put it below the content.
 
 ## Generate the XML
 

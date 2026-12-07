@@ -108,11 +108,10 @@ class Diagram {
     const n = this.node('legend', 'root', rect);
     this.out.push(`<mxCell id="${n.id}" value="Legend" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;fillOpacity=0;strokeColor=#9E9E9E;strokeWidth=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontStyle=1;fontSize=12;container=1;collapsible=0;arcSize=4;" vertex="1" parent="1">${this.geom(n.rel)}</mxCell>`);
     items.forEach((it, i) => {
-      const y0 = 1.5 * U + i * 1.5 * U;
-      const x = 0.75 * U;
+      const y0 = 1.25 * U + i * U;
       const dash = it.dashed ? 'dashed=1;' : '';
-      this.out.push(`<mxCell id="${this.id()}" value="" style="endArrow=classic;html=1;rounded=0;strokeWidth=1.5;strokeColor=#37474F;${dash}" edge="1" parent="${n.id}"><mxGeometry width="50" height="50" relative="1" as="geometry"><mxPoint x="${x}" y="${y0 + U}" as="sourcePoint"/><mxPoint x="${x}" y="${y0}" as="targetPoint"/></mxGeometry></mxCell>`);
-      this.out.push(`<mxCell id="${this.id()}" value="${esc(it.label)}" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="${n.id}"><mxGeometry x="${1.25 * U}" y="${y0}" width="${rect[2] * U - 1.5 * U}" height="${U}" as="geometry"/></mxCell>`);
+      this.out.push(`<mxCell id="${this.id()}" value="" style="endArrow=classic;html=1;rounded=0;strokeWidth=1.5;strokeColor=#37474F;${dash}" edge="1" parent="${n.id}"><mxGeometry width="50" height="50" relative="1" as="geometry"><mxPoint x="${0.5 * U}" y="${y0 + 0.5 * U}" as="sourcePoint"/><mxPoint x="${1.5 * U}" y="${y0 + 0.5 * U}" as="targetPoint"/></mxGeometry></mxCell>`);
+      this.out.push(`<mxCell id="${this.id()}" value="${esc(it.label)}" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" vertex="1" parent="${n.id}"><mxGeometry x="${1.75 * U}" y="${y0}" width="${rect[2] * U - 2 * U}" height="${U}" as="geometry"/></mxCell>`);
     });
   }
   checkOverlaps() {
