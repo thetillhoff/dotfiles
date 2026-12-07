@@ -238,6 +238,7 @@ Several skills overlap on UI/design work. Route by intent:
 | UX principles and implementation (components, motion, a11y, performance, responsive, theming), critique, operator and admin tools | ui-ux-best-practices |
 | HTMX server-rendered patterns | htmx |
 | Charts and data viz | dataviz |
+| Architecture, C4 and network diagrams (draw.io), diagrams on Confluence | diagram-style (on top of drawio:drawio) |
 | Logo, favicon, brand colour and font, link preview image (load with the UI skills above) | brand-design |
 | Verify a built frontend: a11y scan, viewport sweep, keyboard path | frontend-verify |
 
