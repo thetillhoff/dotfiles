@@ -179,6 +179,7 @@ Never write project-specific memory to `~/.claude/projects/*/memory/`: those fil
 End a piece of work with the repo in a state that a fresh session could close:
 
 - Update the docs that the change touched (`README.md`, `TODO.md`, design docs, `CHANGELOG.md`). Do not touch other docs.
+- **Never ask whether to update documentation in a repo. Update it**, also a stale line in a second repo.
 - Capture next steps and known gaps in `TODO.md`.
 - A gap that the user accepts (no fix planned) moves from `TODO.md` to `KNOWN-ISSUES.md`.
 - Commit completed work with a written message. Push only when asked.
