@@ -54,6 +54,13 @@
 - A proposal that you made starts only after an explicit yes. A question, a counter-question, new facts or an answer to your own questions is not a yes. Answer it, then ask again. This holds for a plan with many steps and for a new project, a branch or an infrastructure change.
 - A question of the user is not a request. Answer it first, and change no file for it.
 
+## Token Cost: Ask Before You Spend
+
+- Do not start work that uses many tokens or many sessions without a clear yes from the user. Examples: an eval loop, a skill description optimizer, a benchmark, a workflow with many subagents, a loop of `claude -p` calls.
+- Before you ask, state the cost: the number of calls or sessions, the parallel load on the machine, the number of iterations, and a rough token estimate. Then wait for an explicit yes.
+- A yes for one such task does not cover the next one.
+- Do not suggest an eval loop or a description optimizer on your own. Write the skill description by judgment. Run a test only when the user asks for it.
+
 ## Version Numbers
 
 - A version number counts releases, not iterations. Bump it once for a change that ships, however many drafts came before.
