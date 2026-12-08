@@ -2,7 +2,7 @@
 
 ## Skills
 
-- Use each skill that matches the topic, also when you think that you can do the task without it. A skill holds choices and gotchas that you cannot know.
+- Load each skill that matches the task, even remotely, also when you think that you can do the task without it. A skill holds choices and gotchas that you cannot know.
 - Load the skill before the first step of the task. Do the same when a new topic comes up later.
 
 ## Git
@@ -18,7 +18,7 @@
 - **Run `git branch --show-current` right before every commit.** Another process can switch the branch of the checkout. Run it in its own call and read the answer before you commit.
 - **Another session can work in the same repo.** Run `git status` before a commit and stage by path, never `git add -A`: its uncommitted files are not yours. That session can commit in the middle of yours.
 - **"Merge" means `git merge`.** Do not rebase the branch first: the auto-mode classifier denies a rewrite of history that nobody asked for.
-- **Delete a branch after you merge it.** Use `git branch -d`, which refuses an unmerged branch. Delete a branch that `-d` accepts at once, without asking, also an old one from an earlier session. Never use `-D` without asking. When the user says "merge it", also delete the merged branch on the remote, without asking.
+- **Delete every fully merged branch, local and on `origin`, without asking,** also an old one from an earlier session. Locally use `git branch -d`, which refuses an unmerged branch. On the remote, delete only what `git branch -r --merged origin/<default>` lists. Never use `-D` without asking.
 - **Push only what the user asked you to push in this turn.** The auto-mode classifier denies a push of a follow-up commit. Commit it, then give the user the `! git push` command.
 
 ## Shell Commands: One Step Per Call
@@ -32,7 +32,7 @@
 ## Subagents
 
 - General-purpose and custom subagents load `CLAUDE.md`. `Explore` and `Plan` do not: put each rule that they need into the brief.
-- No subagent inherits the skills that you loaded. Name the skills to load in the brief, for example `dev-environment` for each agent that runs code.
+- No subagent inherits the skills that you loaded. Tell each agent in the brief to load each skill that matches its task, even remotely. Name the skills that you know, for example `dev-environment` for each agent that runs code.
 - A hand-back can be interim: an agent that spawns helpers reports early, or repeats a report. Do not trust a report. Check the tree: build, vet, tests, and a diff filter for the kind of change that was allowed. Stop a looping agent with `TaskStop`.
 - Split bulk edits by directory, so no two agents touch one file. Tell each agent the checks to run and that it must not change state in git.
 
@@ -49,7 +49,7 @@
 ## Smallest Complete Change
 
 - Before you change code, list every place the change must reach: callers, tests, fixtures, config, exports. Finish all of them.
-- Reuse in this order: the codebase, the standard library or platform, an installed dependency, then new code. Never add a dependency for a few lines.
+- Reuse in this order: no code, the codebase, the standard library or platform, an installed dependency, then new code. Never add a dependency for a few lines.
 - New non-trivial logic (a branch, a loop, a parser, money, security, a new script) leaves one small test or an assert-based self-check. A trivial change needs none.
 - Keep validation at trust boundaries, error handling that prevents data loss, security and accessibility. Cut nothing else the user asked for.
 
@@ -118,6 +118,7 @@ Every comment is another thing to update. A stale one is worse than none.
 - **Falsification-first.** Assume that your latest result is wrong. Try to break it before you report it.
 - **State conclusions with their confounds.** "X, but Y is not controlled", never a bare "X" when a variable moved too.
 - **Control the variable.** Two things that change together isolate nothing.
+- **Never test a write or delete action against an app that holds real data of the user.** Test it with a test client or a copy. In a browser check of the live app, abort every request that is not a GET.
 - **Never write a parser or adapter against an invented fixture.** Capture one real payload from the live endpoint first, commit it as the fixture, then write the code. A trimmed fixture never proves that a field is absent.
 - **A surprising result is a measurement bug until proven otherwise.** Check the parser and the instrument before the system.
 - **Empty output with exit 0 is not a result.** Check that the query looked in the right place. Examples: a heredoc into `exec` without `-i`, a wrong namespace, a `jq` filter on a field that does not exist. Run it wide, then narrow down.
@@ -126,7 +127,7 @@ Every comment is another thing to update. A stale one is worse than none.
 
 ## Dev Environment
 
-- Run Python in Docker, also a one-off script that only edits files. Never install Python packages on the host. Node.js is exempt. The `dev-environment` skill holds the commands.
+- Run Python in Docker, also a one-off script that only edits files. Never run `python3` on the host, not even for a small edit or a JSON check: use the Edit tool, `sed` or Node. Never install Python packages on the host. Node.js is exempt. The `dev-environment` skill holds the commands.
 - `cd <path> && <cmd>`, never a directory flag (`npm --prefix`): shell allowlists match the `cd` form.
 - Never install a browser on the host. The `playwright-bazzite` skill covers screenshots, flows and the Playwright MCP.
 - Prefer scaffolding commands (`npm create`, `cargo new`, `go mod init`, framework CLIs) over boilerplate by hand.
@@ -269,5 +270,6 @@ Several skills overlap on UI/design work. Route by intent:
 | Architecture, C4 and network diagrams (draw.io), diagrams on Confluence | diagram-style (on top of drawio:drawio) |
 | Logo, favicon, brand colour and font, link preview image (load with the UI skills above) | brand-design |
 | Verify a built frontend: a11y scan, viewport sweep, keyboard path | frontend-verify |
+| Small site that a non-technical person edits alone: edit mode, login, trash, simple-UI patterns | simple-website (load with ui-ux-best-practices) |
 
 When a skill of this cluster is added, removed, renamed or merged, update this table.
