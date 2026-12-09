@@ -282,9 +282,14 @@ done
 
 if [ -n "$NVM_SH" ]; then
   export NVM_DIR="$HOME/.nvm"
-  mkdir -p "$NVM_DIR"
-  # --no-use skips slow version resolution at startup; load-nvmrc (chpwd hook) switches on demand
-  \. "$NVM_SH" --no-use
+  # nvm.sh costs ~60 ms, so load it on the first `nvm` call or the first cd into a tree with an .nvmrc
+  # --no-use skips slow version resolution; load-nvmrc switches on demand
+  _nvm_load() {
+    unfunction nvm _nvm_load
+    mkdir -p "$NVM_DIR"
+    \. "$NVM_SH" --no-use
+  }
+  nvm() { _nvm_load && nvm "$@"; }
 
   load-nvmrc() {
     local nvmrc_path
@@ -303,8 +308,17 @@ if [ -n "$NVM_SH" ]; then
       nvm use default
     fi
   }
-  add-zsh-hook chpwd load-nvmrc
-  load-nvmrc
+  _nvm_chpwd() {
+    if (( ! $+functions[nvm_find_nvmrc] )); then
+      local d=$PWD
+      while [[ -n $d && ! -f $d/.nvmrc ]]; do d=${d%/*}; done
+      [[ -n $d ]] || return 0
+      _nvm_load
+    fi
+    load-nvmrc
+  }
+  add-zsh-hook chpwd _nvm_chpwd
+  _nvm_chpwd
 fi
 
 # Source per-project shell completions on cd (any repo shipping .completion.zsh)
