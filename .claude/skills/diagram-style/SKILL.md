@@ -28,6 +28,7 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 
 ## Facts and sources
 
+- For a diagram of an existing codebase or of Terraform, run the `code-to-model` skill first and build the model from its facts file.
 - Keep the facts in one model: elements (name, detail, type) and relations (from, to, label, line type). A view only places them, so no fact exists twice.
 - Tag every element and relation with a source and a date: `live` (checked in the running system), `doc` (from a document), `assumed` (a guess, or two sources disagree). The date is the day of the check or of the reading, in yyyy-mm-dd.
 - Check each fact against a live source where one exists. The project `AGENTS.md` says how. A fact that the live source contradicts becomes `assumed`. A relation is no surer than its weakest end.
@@ -71,6 +72,12 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 ## Review loop
 
 - Export, look at the PNG, fix, export again. Stop after 2 rounds of your own fixes, then show the user. Count only the rounds that fix a defect.
+
+## Feedback on a diagram
+
+- Each time the user gives feedback on a diagram, ask: which rule, check or default of this skill would have prevented it? Change the skill (`SKILL.md` or a check in `gen.js`) in the same turn, and name the change in one line.
+- Prefer a check in `gen.js` that measures the defect over a rule in prose.
+- Fix the diagram and the skill. Never fix only the diagram.
 
 ## Publish on Confluence
 
