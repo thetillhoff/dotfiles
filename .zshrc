@@ -1,5 +1,3 @@
-export XDG_CACHE_HOME=$HOME/.cache
-
 # Path to your Oh My Zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
 
@@ -72,14 +70,6 @@ plugins=(
   # zsh-syntax-highlighting
 )
 
-# Homebrew home path
-[ -s "/home/linuxbrew/.linuxbrew/bin/brew" ] && export BREW_HOME="/home/linuxbrew/.linuxbrew" # linux
-[ -s "/opt/homebrew/bin/brew" ] && export BREW_HOME="/opt/homebrew" # mac
-
-# Enable autocompletions of homebrew
-[ -s "$BREW_HOME/share/zsh/site-functions" ] \
-&& export FPATH="$BREW_HOME/share/zsh/site-functions:${FPATH}"
-
 source $ZSH/oh-my-zsh.sh
 
 # User configuration
@@ -105,15 +95,6 @@ source $ZSH/oh-my-zsh.sh
 # Example aliases
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
-
-#  android studio / jvm / expo
-[ -s "/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home" ] \
-&& export JAVA_HOME=/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home
-
-[ -s "$HOME/Library/Android/sdk" ] \
-&& export ANDROID_HOME="$HOME/Library/Android/sdk" \
-&& export PATH=$PATH:$ANDROID_HOME/emulator \
-&& export PATH=$PATH:$ANDROID_HOME/platform-tools
 
 # asdf
 [ -s "$BREW_HOME" ] \
@@ -143,10 +124,6 @@ alias cls="clear"
 
 # cd
 alias cd..="cd .."
-
-[ -d "$HOME/.local/bin" ] \
-&& export PATH="$PATH:$HOME/.local/bin"
-
 
 # ec2connect
 ec2connect() {
@@ -250,28 +227,11 @@ tools() {
   ' "$zshrc"
 }
 
-# git-delta
-if command -v delta >/dev/null 2>&1; then
-  export GIT_PAGER=delta
-else
-  export GIT_PAGER=less
-fi
-
-# go
-[ -d "$HOME/go" ] \
-&& export GOPATH=$HOME/go \
-&& export PATH=$GOPATH/bin:$PATH
-
 # granted / assume
 alias assume=". assume"
 
-# homebrew
-[ -s "$BREW_HOME/bin/brew" ] \
-&& eval "$($BREW_HOME/bin/brew shellenv)"
-
 # flux
 if command -v flux >/dev/null 2>&1; then
-  . <(flux completion zsh)
   alias f="flux"
   # alias fg="flux get" # `fg` is an existing command for putting a background job in the foreground
   # alias fga="flux get -A" # This could be confusing, as `fg` is already not allowed
@@ -303,20 +263,9 @@ if command -v kubens >/dev/null 2>&1; then
   alias kns="kubens"
 fi
 
-# libpq
-[ -d "$BREW_HOME/opt/libpq/bin" ] \
-&& export PATH="$PATH:$BREW_HOME/opt/libpq/bin"
-
 # enable iterm2 shell integration
 [ -s "$HOME/.iterm2_shell_integration.zsh" ] \
 && source "$HOME/.iterm2_shell_integration.zsh"
-
-# mysql-client
-[ -d "/usr/local/opt/mysql-client/bin" ] \
-&& export PATH="$PATH:/usr/local/opt/mysql-client/bin"
-
-[ -d "$BREW_HOME/opt/mysql-client/bin" ] \
-&& export PATH="$PATH:$BREW_HOME/opt/mysql-client/bin"
 
 # nmap
 if command -v nmap >/dev/null 2>&1; then
@@ -393,22 +342,6 @@ fi
 if command -v pbpaste >/dev/null 2>&1; then
   alias paste="pbpaste"
 fi
-
-
-# rancher desktop
-[ -s "$HOME/.rd/bin" ] \
-&& export PATH="$PATH:$HOME/.rd/bin"
-
-# rust
-[ -s "$HOME/.cargo/env" ] \
-&& source "$HOME/.cargo/env"
-[ -d "$HOME/.cargo/bin" ] \
-&& export PATH="$PATH:$HOME/.cargo/bin"
-
-# ruby (for some pre-commit hooks)
-[ -s "$BREW_HOME" ] \
-&& [ -s "$BREW_HOME/opt/ruby/bin" ] \
-&& export PATH="$BREW_HOME/opt/ruby/bin:$PATH"
 
 find-file() {
   # If no arguments provided, show help
@@ -595,10 +528,6 @@ EOF
   command tailscale "$@"
 }
 
-# task (taskfile.dev)
-[ -s "$BREW_HOME/bin/task" ] \
-&& eval "$(task --completion zsh)"
-
 # opentofu / terraform
 if command -v terraform >/dev/null 2>&1; then
   alias tf="terraform"
@@ -610,18 +539,8 @@ if command -v terraform >/dev/null 2>&1; then
   alias tft="terraform validate"
 fi
 
-# vscode / cursor
-# macOS: VSCode prepended so its `code` takes precedence over Cursor's `code` binary.
-[ -d "/Applications/Visual Studio Code.app" ] \
-  && export PATH="/Applications/Visual Studio Code.app/Contents/Resources/app/bin:$PATH"
-[ -d "/Applications/Cursor.app" ] \
-  && export PATH="$PATH:/Applications/Cursor.app/Contents/Resources/app/bin"
-
-# EDITOR: VSCode only (macOS .app or Linux flatpak), fall back to vim
-if [ -d "/Applications/Visual Studio Code.app" ]; then
-  export EDITOR="code --wait"
-elif [ -f "/var/lib/flatpak/exports/bin/com.visualstudio.code" ]; then
-  export EDITOR="flatpak run com.visualstudio.code --wait"
+# vscode (PATH and EDITOR are set in .zprofile)
+if [ -f "/var/lib/flatpak/exports/bin/com.visualstudio.code" ] && [ ! -d "/Applications/Visual Studio Code.app" ]; then
   code() {
     if [ $# -eq 1 ] && [ -d "$1" ]; then
       flatpak run com.visualstudio.code --new-window "$@"
@@ -629,8 +548,6 @@ elif [ -f "/var/lib/flatpak/exports/bin/com.visualstudio.code" ]; then
       flatpak run com.visualstudio.code --reuse-window "$@"
     fi
   }
-else
-  export EDITOR="vim"
 fi
 
 # whatsmyip
