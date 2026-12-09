@@ -1,0 +1,21 @@
+# Container image repository (extended regex, tag removed) <TAB> product slug at endoflife.date
+# First match wins. Add a line when a new image maps to a tracked product.
+# Find slugs with: curl -s https://endoflife.date/api/v1/products | jq -r '.result[].name'
+(^|/)postgres$	postgresql
+(^|/)redis$	redis
+(^|/)nginx(-unprivileged)?$	nginx
+(^|/)grafana/grafana$	grafana
+(^|/)grafana/loki$	grafana-loki
+(^|/)argocd$	argo-cd
+(^|/)cert-manager-[a-z]+$	cert-manager
+(^|/)hubble-relay$	cilium
+(^|/)kyverno/(kyverno|background-controller|cleanup-controller|reports-controller|kyvernopre)$	kyverno
+(^|/)envoy$	envoy
+(^|/)haproxy$	haproxy
+(^|/)memcached$	memcached
+(^|/)clickhouse-(server|keeper)$	clickhouse
+(^|/)openbao$	openbao
+(^|/)python$	python
+(^|/)alpine$	alpine-linux
+(^|/)pgadmin4$	pgadmin
+(^|/)gitlab-agent/agentk$	gitlab
