@@ -44,7 +44,8 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 - Bends are rounded (radius 12 px). The first and the last segment of an arrow are at least 20 px long, so the bend can curve.
 - The smallest text is at least 12 px at the delivered width, the width at which the PNG shows on the page (`delivered`, default 1400 px). A diagram that is too wide fails: split it or make it narrower. Never shrink the figure on the page.
 - No line lies on a container border. Arrows cross no other arrow and no box. No text overlaps other text: an arrow label never touches a container title, another label, a container border, a box or another arrow.
-- Arrows from one source with the same label share one label.
+- Container titles are always left aligned, in every diagram of a set. An arrow steers clear of a title: it shifts sideways or takes another way.
+- Arrows from one source, or into one target, with the same label leave at one point, share their first run like a bus, and split where the targets differ. They share one label. Model such a group with the label on one relation and an empty label on the others.
 - Draw the legend as a labeled container below the content, one short horizontal sample per line type and per category, the label right of the sample.
 
 ## Containers
@@ -69,7 +70,7 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 - A script gives rough centres. `write` sizes the boxes, places them on the grid, fits the containers, routes the arrows and draws the legend. `sx` and `sy` scale the centres of one diagram.
 - In `auto` mode `write` picks the sides and the routes. Without it, name the sides: `link(id, 'b', 't')`, a position `b:0.25`, `mid` for the turn of a route and `out` for a U-route.
 - `write` checks: children inside their container, overlaps, touching boxes, text height, a source and a date in the model, arrow crossings, arrows through boxes, arrows that do not end on a border, a label on a border, a title, a box or another arrow, arrows through a container title, colour contrast, the smallest text at the delivered width, end segments shorter than 20 px.
-- `write` fixes by itself: a container title moves aside, breaks into two lines, or the container grows to the right, when an arrow runs through it. A label slides along its arrow to clear other lines.
+- `write` fixes by itself: a long container title breaks into two lines, a straight arrow shifts sideways to clear a title, and a label slides along its arrow to clear other lines.
 - Opt-in search: `DIAGRAM_OPT=1` (or `optimize: true`) searches other placements by simulated annealing and keeps the best by area, corners and crossings. It is off by default: its cost does not see grouping or arrows along container borders, and the result can look worse. `DIAGRAM_ELK=1` prints the size, corners and crossings that ELK (elkjs, pinned in `package.json`, run `npm install` in this folder) reaches for the same diagram. Use it as a second opinion only.
 - Never guess `mxgraph.*` shape names. Look them up with `find-shapes.js` of the drawio skill.
 

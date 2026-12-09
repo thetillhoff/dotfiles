@@ -11,7 +11,7 @@ const TITLE = 2; // container title band in units
 const GREY = '#6B6B6B';
 const ALPHA = { platform: 8, object: 30 }; // fill opacity in percent
 const BASE = '#0072B2'; // colour of an object outside any coloured platform
-const MAXT = 150; // widest text line in a box, px; longer text wraps
+const MAXT = 120; // widest text line in a box, px; longer text wraps
 
 // Icons (core draw.io shapes) are drawn only with { icons: true }. Colour of a type is not used.
 // A platform (dotted, light) and an object (solid, stronger) differ in line and fill alpha.
@@ -71,7 +71,7 @@ function titleLines(label, widthUnits) {
   label.split('').forEach((c, i) => { if (c === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i; });
   return [label.slice(0, best), label.slice(best + 1)];
 }
-function wrapLabel(text) { return wrapPx(text, LABEL_FONT, false, 140); }
+function wrapLabel(text) { return wrapPx(text, LABEL_FONT, false, 110); }
 const eq = (a, b) => Math.abs(a - b) < 1e-6;
 
 function cross(a, b, c, d) {
@@ -130,7 +130,7 @@ class Diagram {
   // skip: empty rows above the children, so they line up with the boxes of a neighbour container.
   cont(name, label, color, rect, parent, align, kind, skip) {
     const n = this.node(name, parent || 'root', rect);
-    Object.assign(n, { isCont: true, label, color, align: align || 'left', autoAlign: !align, kind: kind || 'platform', skip: skip || 0 });
+    Object.assign(n, { isCont: true, label, color, align: 'left', autoAlign: false, kind: kind || 'platform', skip: skip || 0 });
     if (contrast(color) < 3) this.warn.push(`${name} colour ${color} has contrast ${contrast(color).toFixed(1)}:1, need 3:1`);
     return n;
   }
@@ -209,7 +209,7 @@ class Diagram {
         const ka = atLevel(a, n), kb = atLevel(b, n);
         if (!ka || !kb || ka === kb || !kids.includes(ka) || !kids.includes(kb)) return;
         const ca = cols.get(ka), cb = cols.get(kb);
-        if (Math.abs(ca - cb) === 1 && rows.get(ka) === rows.get(kb)) { const i = Math.min(ca, cb); gx[i] = Math.max(gx[i], Math.ceil(this.textPx(wrapLabel(e.r.label)) / U + 2)); }
+        if (Math.abs(ca - cb) === 1 && rows.get(ka) === rows.get(kb)) { const i = Math.min(ca, cb); gx[i] = Math.max(gx[i], Math.ceil(this.textPx(wrapLabel(e.r.label)) / U + 1.5)); }
       });
       // equal spacing: every gap of a row of columns is as wide as the widest one
       gx.fill(Math.max(G, ...gx)); gy.fill(Math.max(G, ...gy));
@@ -426,17 +426,24 @@ class Diagram {
     const fixed = new Map();
     let spread = false;
     Object.values(groups).filter((l) => l.length > 1).forEach((list) => {
-      spread = true;
       const axis = list[0].sd === 't' || list[0].sd === 'b' ? 0 : 1;
       const pos = (o) => { const n = this.nodes[o.other]; return n.abs[axis] + n.abs[axis + 2] / 2; };
-      list.sort((a, b) => pos(a) - pos(b)).forEach((o, i) => {
-        const x = fixed.get(o.e) || { sp: o.e.sp, tp: o.e.tp, fs: o.e.fs, ft: o.e.ft };
-        x[o.k] = (i + 1) / (list.length + 1);
-        fixed.set(o.e, x);
+      // Arrows with the same label share one point, like a bus. An arrow without label joins the only label of the group.
+      const labels = [...new Set(list.map((o) => o.e.r.label).filter(Boolean))];
+      const slotOf = (o) => (o.e.r.label || (labels.length === 1 ? labels[0] : '')) + '|' + o.k;
+      const slots = new Map();
+      list.forEach((o) => { const k = slotOf(o); if (!slots.has(k)) slots.set(k, []); slots.get(k).push(o); });
+      if (slots.size < 2) return;
+      spread = true;
+      [...slots.values()].sort((p, q) => p.reduce((t, o) => t + pos(o), 0) / p.length - q.reduce((t, o) => t + pos(o), 0) / q.length).forEach((slot, i) => {
+        slot.forEach((o) => {
+          const x = fixed.get(o.e) || { sp: o.e.sp, tp: o.e.tp, fs: o.e.fs, ft: o.e.ft };
+          x[o.k] = (i + 1) / (slots.size + 1);
+          fixed.set(o.e, x);
+        });
       });
     });
     if (spread) {
-      this.edges.filter((e) => !fixed.has(e)).forEach((e) => fixed.set(e, { sp: e.sp, tp: e.tp, fs: e.fs, ft: e.ft }));
       pass(fixed);
     }
   }
@@ -467,16 +474,16 @@ class Diagram {
     const between = (arr, a, b) => arr.filter((v) => v > Math.min(a, b) + 0.2 && v < Math.max(a, b) - 0.2);
     if (vS && vE && sp !== tp) {
       if (Math.abs(S[0] - E[0]) < 1e-6) out.push([S, E]);
-      else if (free) {
+      if (free) {
         const lo = Math.max(s.abs[0], t.abs[0]) + 0.3, hi = Math.min(s.abs[0] + s.abs[2], t.abs[0] + t.abs[2]) - 0.3;
-        if (lo <= hi) { const x = S[0] >= lo && S[0] <= hi ? S[0] : E[0] >= lo && E[0] <= hi ? E[0] : (lo + hi) / 2; out.push([[x, S[1]], [x, E[1]]]); }
+        if (lo <= hi) { const x = S[0] >= lo && S[0] <= hi ? S[0] : E[0] >= lo && E[0] <= hi ? E[0] : (lo + hi) / 2; out.push([[x, S[1]], [x, E[1]]]); for (let v = Math.ceil(lo * 2) / 2; v <= hi; v += 0.5) out.push([[v, S[1]], [v, E[1]]]); }
       }
       between([...g.y, Math.round((S[1] + E[1])) / 2], S[1], E[1]).forEach((my) => out.push([S, [S[0], my], [E[0], my], E]));
     } else if (!vS && !vE && sp !== tp) {
       if (Math.abs(S[1] - E[1]) < 1e-6) out.push([S, E]);
-      else if (free) {
+      if (free) {
         const lo = Math.max(s.abs[1], t.abs[1]) + 0.3, hi = Math.min(s.abs[1] + s.abs[3], t.abs[1] + t.abs[3]) - 0.3;
-        if (lo <= hi) { const y = S[1] >= lo && S[1] <= hi ? S[1] : E[1] >= lo && E[1] <= hi ? E[1] : (lo + hi) / 2; out.push([[S[0], y], [E[0], y]]); }
+        if (lo <= hi) { const y = S[1] >= lo && S[1] <= hi ? S[1] : E[1] >= lo && E[1] <= hi ? E[1] : (lo + hi) / 2; out.push([[S[0], y], [E[0], y]]); for (let v = Math.ceil(lo * 2) / 2; v <= hi; v += 0.5) out.push([[S[0], v], [E[0], v]]); }
       }
       between([...g.x, Math.round((S[0] + E[0])) / 2], S[0], E[0]).forEach((mx) => out.push([S, [mx, S[1]], [mx, E[1]], E]));
     } else if (sp === tp) {
@@ -497,11 +504,16 @@ class Diagram {
     const boxes = Object.values(this.nodes).filter((n) => n.isRes && !under(n, s) && !under(n, t));
     const titles = this.titleRects();
     let c = (pts.length - 2) * 10, hits = 0;
+    // a straight arrow that is off the centre of its boxes costs a little
+    if (pts.length === 2) {
+      const v = Math.abs(pts[0][0] - pts[1][0]) < 1e-6, ax = v ? 0 : 1;
+      c += 1.5 * (Math.abs(pts[0][ax] - (s.abs[ax] + s.abs[ax + 2] / 2)) + Math.abs(pts[0][ax] - (t.abs[ax] + t.abs[ax + 2] / 2)));
+    }
     for (let k = 0; k < pts.length - 1; k++) {
       const p = pts[k], q = pts[k + 1];
       c += 0.05 * Math.hypot(q[0] - p[0], q[1] - p[1]);
       boxes.forEach((n) => { if (hitsRect(p, q, n.abs)) hits++; });
-      titles.forEach((r) => { if (hitsRect(p, q, r)) c += 5; }); // the title moves or the container grows
+      titles.forEach((r) => { if (hitsRect(p, q, r)) c += 30; }); // titles are always left aligned, so the arrow takes another way
       others.filter((o) => ![o.r.from, o.r.to].some((n) => n === me.r.from || n === me.r.to)).forEach((o) => o.pts.slice(1).forEach((b, m) => {
         const a = o.pts[m];
         if (cross(p, q, a, b)) c += 40;
