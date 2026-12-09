@@ -82,8 +82,6 @@ brew "kubernetes-cli"
 brew "libpq"
 # High quality, one-dimensional sample-rate conversion library
 brew "libsoxr"
-# Command-line interface to LiveKit
-brew "livekit-cli"
 # Utility for directing compilation
 brew "make"
 # Open source relational database management system
