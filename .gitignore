@@ -45,6 +45,7 @@ AppImages/
 
 .claude.json
 .claude/*
+!.claude/AGENTS.md
 !.claude/CLAUDE.md
 !.claude/settings.json
 !.claude/skills
