@@ -43,29 +43,35 @@ const lum = (h) => {
 const contrast = (h) => 1.05 / (lum(h) + 0.05);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // Only an assumed box carries a mark. The source and the date stay in the model.
-const tag = (o) => (o && o.src === 'assumed' ? `<br><font style="font-size:9px;color:${GREY}"><i>assumed</i></font>` : '');
+const tag = (o) => (o && o.src === 'assumed' ? `<br><font style="font-size:11px;color:${GREY}"><i>assumed</i></font>` : '');
 const DOT = 'dashed=1;dashPattern=1 3;';
 const DASH = 'dashed=1;dashPattern=8 6;';
-const cpx = (i) => (i === 0 ? 7 : 6.3);
-function wrapCount(line, i) {
-  const per = Math.max(1, Math.floor(MAXT / cpx(i)));
-  let n = 1, cur = 0;
-  line.split(' ').forEach((w) => { if (cur && cur + 1 + w.length > per) { n++; cur = w.length; } else cur += (cur ? 1 : 0) + w.length; });
-  return n;
+// Width of a text in px. An estimate per glyph class, in em: narrow 0.3, wide 0.86, capitals 0.68, digits 0.6, others 0.55.
+const NARROW = new Set("il1.,:;'|!");
+const WIDE = new Set('mwMW@%');
+function textW(str, fontPx, bold) {
+  let em = 0;
+  for (const ch of str) em += NARROW.has(ch) ? 0.3 : WIDE.has(ch) ? 0.86 : /[A-Z]/.test(ch) ? 0.68 : /[0-9]/.test(ch) ? 0.6 : 0.55;
+  return em * fontPx * (bold ? 1.05 : 1) * 1.03; // 3 percent reserve, because draw.io measures a little wider
 }
+const ARC = 12; // radius of a bend in px
+const BOX_FONT = 12, LABEL_FONT = 11, TITLE_FONT = 13, MIN_FONT = 12;
+// Words wrap into lines of at most maxPx. Returns the lines.
+function wrapPx(text, fontPx, bold, maxPx) {
+  const out = [];
+  text.split(' ').forEach((w) => { if (out.length && textW(out[out.length - 1] + ' ' + w, fontPx, bold) <= maxPx) out[out.length - 1] += ' ' + w; else out.push(w); });
+  return out;
+}
+function wrapCount(line, i) { return wrapPx(line, BOX_FONT, i === 0, MAXT).length; }
 // A container title that fills more than half of the width breaks into two lines, so arrows can pass beside it.
 function titleLines(label, widthUnits) {
-  if (label.length * 8 + 16 <= 0.55 * widthUnits * U || !label.includes(' ')) return [label];
+  if (textW(label, TITLE_FONT, true) + 16 <= 0.55 * widthUnits * U || !label.includes(' ')) return [label];
   const mid = label.length / 2;
   let best = -1;
   label.split('').forEach((c, i) => { if (c === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i; });
   return [label.slice(0, best), label.slice(best + 1)];
 }
-function wrapLabel(text) {
-  const out = [];
-  text.split(' ').forEach((w) => { if (out.length && (out[out.length - 1] + ' ' + w).length <= 22) out[out.length - 1] += ' ' + w; else out.push(w); });
-  return out;
-}
+function wrapLabel(text) { return wrapPx(text, LABEL_FONT, false, 140); }
 const eq = (a, b) => Math.abs(a - b) < 1e-6;
 
 function cross(a, b, c, d) {
@@ -99,6 +105,7 @@ class Diagram {
     this.sy = o.sy || 1;
     this.icons = !!o.icons;
     this.auto = !!o.auto;
+    this.delivered = o.delivered || 1400; // width in px at which the PNG is shown on the page
     // Off by default: the search lowers area and corners, but its cost does not see grouping or arrows along borders.
     this.optimize = o.optimize === true || process.env.DIAGRAM_OPT === '1';
     this.updated = o.updated || new Date().toISOString().slice(0, 10);
@@ -155,10 +162,10 @@ class Diagram {
     res.forEach((n) => {
       const t = TYPES[n.type];
       n.padL = (this.icons && t.s) || t.actor ? 60 : 10;
-      const tw = Math.min(MAXT, Math.max(...n.lines.map((l, i) => l.length * cpx(i))));
+      const tw = Math.min(MAXT, Math.max(...n.lines.map((l, i) => Math.max(...wrapPx(l, BOX_FONT, i === 0, MAXT).map((x) => textW(x, BOX_FONT, i === 0))))));
       n.nl = n.lines.reduce((a, l, i) => a + wrapCount(l, i), 0);
       W = Math.max(W, Math.ceil((tw + n.padL + 8) / U));
-      H = Math.max(H, 2, Math.ceil((n.nl * 15 + (n.src === 'assumed' ? 11 : 0) + 12) / U));
+      H = Math.max(H, 2, Math.ceil((n.nl * 15 + (n.src === 'assumed' ? 14 : 0) + 12) / U));
     });
     const under = (x, n) => { for (let p = x.parent; p; p = p.parent) if (p === n) return true; return false; };
     const centre = (n) => {
@@ -214,7 +221,7 @@ class Diagram {
       let w = contentW, h = contentH, ox = 0, oy = 0;
       if (!root) {
         const tl = titleLines(n.label, contentW + 2 * PAD);
-        w = Math.max(contentW + 2 * PAD, Math.ceil((Math.max(...tl.map((l) => l.length)) * 8 + 16) / U + 0.4));
+        w = Math.max(contentW + 2 * PAD, Math.ceil((Math.max(...tl.map((l) => textW(l, TITLE_FONT, true))) + 16) / U + 0.4));
         oy = TITLE + n.skip * (H + G);
         h = contentH + oy + PAD;
         ox = Math.round(((w - contentW) / 2) * 2) / 2;
@@ -236,7 +243,7 @@ class Diagram {
     Object.values(this.nodes).filter((n) => n.isCont && n.autoAlign).forEach((n) => {
       for (const a of ['left', 'right', 'center']) { n.align = a; if (!crossed(n)) return; }
       // No alignment clears the arrows: widen the container to the right and put the title in the new space.
-      n.abs[2] += this.titleRects().find((r) => r.n === n)[2] + 0.4;
+      n.abs[2] += Math.ceil((this.titleRects().find((r) => r.n === n)[2] + 0.4) * 2) / 2;
       n.align = 'right';
       widened = true;
       for (let p = n.parent; p && p.abs; p = p.parent) {
@@ -603,7 +610,7 @@ class Diagram {
       const s = this.nodes[e.r.from], t = this.nodes[e.r.to];
       const fx = (n, p) => Math.min(1, Math.max(0, (p[0] - n.abs[0]) / n.abs[2])), fy = (n, p) => Math.min(1, Math.max(0, (p[1] - n.abs[1]) / n.abs[3]));
       const [ex, ey, nx, ny] = [fx(s, e.pts[0]), fy(s, e.pts[0]), fx(t, e.pts[e.pts.length - 1]), fy(t, e.pts[e.pts.length - 1])];
-      let style = `endArrow=classic;html=1;rounded=0;strokeWidth=1.5;strokeColor=#37474F;fontSize=11;exitX=${ex};exitY=${ey};entryX=${nx};entryY=${ny};exitPerimeter=0;entryPerimeter=0;`;
+      let style = `endArrow=classic;html=1;rounded=1;arcSize=${ARC};strokeWidth=1.5;strokeColor=#37474F;fontSize=11;exitX=${ex};exitY=${ey};entryX=${nx};entryY=${ny};exitPerimeter=0;entryPerimeter=0;`;
       style += e.r.src === 'assumed' ? DOT : e.r.dashed ? DASH : '';
       const inner = e.pts.slice(1, -1);
       const label = e.show ? (e.o.step !== undefined ? `${e.o.step}. ` : '') + e.r.label : '';
@@ -624,14 +631,14 @@ class Diagram {
   // Text areas that no arrow label may touch: container titles.
   titleRects() {
     return Object.values(this.nodes).filter((n) => n.abs && n.isCont).map((n) => {
-      const tl = titleLines(n.label, n.abs[2]), w = (Math.max(...tl.map((l) => l.length)) * 8 + 16) / U;
+      const tl = titleLines(n.label, n.abs[2]), w = (Math.max(...tl.map((l) => textW(l, TITLE_FONT, true))) + 16) / U;
       const r = [n.abs[0] + (n.align === 'left' ? 0.2 : n.align === 'right' ? n.abs[2] - w - 0.2 : (n.abs[2] - w) / 2), n.abs[1] + 0.05, w, tl.length * 0.8 + 0.1];
       r.n = n;
       return r;
     });
   }
   // Width in px of the label text.
-  textPx(lines) { return Math.max(...lines.map((l) => l.length * 6)); }
+  textPx(lines) { return Math.max(...lines.map((l) => textW(l, LABEL_FONT, false))); }
   // Slide the label of a straight arrow along it until it is clear of container borders and boxes.
   labelX(e, lines, h, v) {
     if (e.o.lx !== undefined) return e.o.lx;
@@ -691,6 +698,14 @@ class Diagram {
       const [ax, ay, aw, ah] = a.abs, [bx, by, bw, bh] = b.abs;
       if (ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah) this.warn.push(`${a.name} overlaps ${b.name}`);
     }));
+    this.edges.forEach((e) => [[e.pts[0], e.pts[1]], [e.pts[e.pts.length - 2], e.pts[e.pts.length - 1]]].forEach(([p, q], k) => {
+      if (e.pts.length > 2 && Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.5 - 1e-6) this.warn.push(`arrow ${e.id}: the ${k ? 'last' : 'first'} segment is shorter than 20 px, so its bend cannot curve`);
+    }));
+    // The smallest text must stay readable at the delivered width.
+    const topK = this.nodes.root.kids.filter((k) => k.abs);
+    const imagePx = (Math.max(...topK.map((k) => k.abs[0] + k.abs[2])) + 1) * U + 20;
+    this.effectiveFont = Math.min(BOX_FONT, LABEL_FONT, TITLE_FONT) * this.delivered / imagePx;
+    if (this.effectiveFont < MIN_FONT) this.warn.push(`the smallest text is about ${this.effectiveFont.toFixed(1)} px at the delivered width of ${this.delivered} px, minimum ${MIN_FONT} px: split the diagram or make it narrower`);
     // children stay inside their container with its padding
     [...res, ...conts].forEach((n) => {
       const p = n.parent;
@@ -706,7 +721,7 @@ class Diagram {
     }));
     // text
     res.forEach((n) => {
-      const high = n.nl * 15 + (n.src === 'assumed' ? 11 : 0) + 12;
+      const high = n.nl * 15 + (n.src === 'assumed' ? 14 : 0) + 12;
       if (high > n.abs[3] * U) this.warn.push(`${n.name}: text about ${high} px high, box has ${n.abs[3] * U} px`);
     });
     // sources
@@ -759,7 +774,7 @@ class Diagram {
     fs.writeFileSync(file, xml);
     const count = Object.values(this.nodes).filter((n) => n.isRes).length;
     const top = this.nodes.root.kids.filter((k) => k.abs), corners = this.edges.reduce((a, e) => a + e.pts.length - 2, 0);
-    const size = `${Math.max(...top.map((k) => k.abs[0] + k.abs[2]))}x${Math.max(...top.map((k) => k.abs[1] + k.abs[3]))} units, ${corners} corners`;
+    const size = `${Math.max(...top.map((k) => k.abs[0] + k.abs[2]))}x${Math.max(...top.map((k) => k.abs[1] + k.abs[3]))} units, ${corners} corners, text ${this.effectiveFont.toFixed(1)} px`;
     console.log(`${file.split('/').pop()}: ${count} elements, ${this.edges.length} arrows, ${size}, ${this.warn.length} warnings`);
     this.warn.forEach((w) => console.log('  WARN', w));
     if (process.env.DIAGRAM_ELK) require('./elk-compare.js').compare(this).then((l) => console.log('  ' + file.split('/').pop() + ' ' + l)).catch((e) => console.log('  ELK failed: ' + e.message));

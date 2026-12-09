@@ -41,6 +41,8 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 - Boxes sit on a grid. Positions that are close share a column or a row. Gaps are whole units and equal inside one container. Space inside a group is smaller than space between groups. A container has equal padding on the left, right and bottom. Siblings that need to line up with a neighbour container use `skip` (empty rows above).
 - A gap that holds an arrow label has room for the label plus 2 units.
 - An arrow takes the route with the fewest corners. It attaches at the centre of a side, and it is straight when the boxes line up. Arrows on one side spread evenly. Incoming and outgoing arrows use different sides, unless that adds corners. Arrows from one source, or into one target, may share a run, like a bus.
+- Bends are rounded (radius 12 px). The first and the last segment of an arrow are at least 20 px long, so the bend can curve.
+- The smallest text is at least 12 px at the delivered width, the width at which the PNG shows on the page (`delivered`, default 1400 px). A diagram that is too wide fails: split it or make it narrower. Never shrink the figure on the page.
 - No line lies on a container border. Arrows cross no other arrow and no box. No text overlaps other text: an arrow label never touches a container title, another label, a container border, a box or another arrow.
 - Arrows from one source with the same label share one label.
 - Draw the legend as a labeled container below the content, one short horizontal sample per line type and per category, the label right of the sample.
@@ -63,17 +65,43 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 
 ## Generate the XML
 
-- `scripts/gen.js`: `new Diagram(model, { sx, sy, auto: true })`, `cont(name, label, color, rect, parent, align, kind, skip)` for containers, `show(key, [cx, cy], parent)` for a model element, `link(id)` for a model relation, `legend(lineItems, { object: 'Service' })`, `write(file, title)`.
+- `scripts/gen.js`: `new Diagram(model, { sx, sy, auto: true })`, `cont(name, label, color, rect, parent, align, kind, skip)` for containers, `show(key, [cx, cy], parent)` for a model element, `link(id)` for a model relation, `legend(lineItems, { object: 'Service' })`, `write(file, title)`. Text widths come from an estimate per glyph class (narrow 0.3 em, wide 0.86 em, capitals 0.68 em, digits 0.6 em, others 0.55 em).
 - A script gives rough centres. `write` sizes the boxes, places them on the grid, fits the containers, routes the arrows and draws the legend. `sx` and `sy` scale the centres of one diagram.
 - In `auto` mode `write` picks the sides and the routes. Without it, name the sides: `link(id, 'b', 't')`, a position `b:0.25`, `mid` for the turn of a route and `out` for a U-route.
-- `write` checks: children inside their container, overlaps, touching boxes, text height, a source and a date in the model, arrow crossings, arrows through boxes, arrows that do not end on a border, a label on a border, a title, a box or another arrow, arrows through a container title, colour contrast.
+- `write` checks: children inside their container, overlaps, touching boxes, text height, a source and a date in the model, arrow crossings, arrows through boxes, arrows that do not end on a border, a label on a border, a title, a box or another arrow, arrows through a container title, colour contrast, the smallest text at the delivered width, end segments shorter than 20 px.
 - `write` fixes by itself: a container title moves aside, breaks into two lines, or the container grows to the right, when an arrow runs through it. A label slides along its arrow to clear other lines.
 - Opt-in search: `DIAGRAM_OPT=1` (or `optimize: true`) searches other placements by simulated annealing and keeps the best by area, corners and crossings. It is off by default: its cost does not see grouping or arrows along container borders, and the result can look worse. `DIAGRAM_ELK=1` prints the size, corners and crossings that ELK (elkjs, pinned in `package.json`, run `npm install` in this folder) reaches for the same diagram. Use it as a second opinion only.
 - Never guess `mxgraph.*` shape names. Look them up with `find-shapes.js` of the drawio skill.
 
-## Review loop
+## Review
 
-- Export, look at the PNG, fix, export again. Stop after 2 rounds of your own fixes, then show the user. Count only the rounds that fix a defect.
+Three gates come before any score:
+
+1. Accuracy: every box and arrow matches the model. A wrong or invented fact fails the diagram at once.
+2. The checks of the generator: a warning is a finding. A failed export or an unreadable PNG is never a pass.
+3. The ask: the diagram answers the question of the user, in the right view type.
+
+Then score six areas from 1 to 5. A 4 and a 2 sit between the anchors.
+
+| Area | A 5 means |
+| ---- | --------- |
+| Purpose | One question, answered by the right view type. |
+| Clarity | The main flow reads in one pass. Hierarchy and grouping are obvious. |
+| Labels | Every box has a name and a role. Every arrow has an intent. No jargon. |
+| Craft | Equal boxes, a grid, centred arrows, few corners, no overlaps. |
+| Consistency | Categories, colours and legend match the other diagrams of the set. |
+| Fit for place | The smallest text reads at the delivered width. The figure fits the page. |
+
+- Ship when every area is 4 or more.
+- Fix, then ship when no area is below 3 and each must-fix is concrete.
+- Rework when Purpose is 2 or less, or any area is 1.
+- A 2 in another area: fix it and review again.
+
+The review has at most 12 notes, ranked. Each note is MUST-FIX or NICE-TO-HAVE. Name the strengths to keep.
+
+- The reviewer judges and does not fix. Never score a diagram from the notes of its maker.
+- For a set of diagrams use one fresh agent that sees only the PNGs and the model. Tell the user the cost first when it is more than one agent. Otherwise review it yourself with the same rubric and say so.
+- Repair loop: export, look at the PNG, fix, export again. Stop after 2 rounds of fixes, then show the user. Count only the rounds that fix a defect.
 
 ## Feedback on a diagram
 
