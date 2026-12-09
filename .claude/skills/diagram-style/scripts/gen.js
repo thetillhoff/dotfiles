@@ -107,7 +107,7 @@ class Diagram {
   // kind: 'platform' (default; cloud, project, account) or 'object' (cluster, VM, group of resources).
   cont(name, label, color, rect, parent, align, kind) {
     const n = this.node(name, parent || 'root', rect);
-    Object.assign(n, { isCont: true, label, color, align: align || 'left', kind: kind || 'platform' });
+    Object.assign(n, { isCont: true, label, color, align: align || 'left', autoAlign: !align, kind: kind || 'platform' });
     if (contrast(color) < 3) this.warn.push(`${name} colour ${color} has contrast ${contrast(color).toFixed(1)}:1, need 3:1`);
     return n;
   }
@@ -172,6 +172,20 @@ class Diagram {
     this.shift = [dx, dy];
     all.forEach((n) => { n.abs = [n.abs[0] + dx, n.abs[1] + dy, n.abs[2], n.abs[3]]; });
     this.edges.forEach((e) => this.route(e));
+    // A container title with no set alignment moves aside when an arrow runs through it.
+    const crossed = (n) => { const [t] = [this.titleRects().find((r) => r.n === n)]; return this.edges.some((e) => e.pts.slice(1).some((q, k) => hitsRect(e.pts[k], q, t))); };
+    Object.values(this.nodes).filter((n) => n.isCont && n.autoAlign).forEach((n) => {
+      for (const a of ['left', 'right', 'center']) { n.align = a; if (!crossed(n)) return; }
+      // No alignment clears the arrows: widen the container to the right and put the title in the new space.
+      const w = this.titleRects().find((r) => r.n === n)[2] + 0.4;
+      n.abs[2] += w;
+      n.align = 'right';
+      for (let p = n.parent; p && p.abs; p = p.parent) {
+        const need = n.abs[0] + n.abs[2] + PAD - (p.abs[0] + p.abs[2]);
+        if (need > 0) p.abs[2] += need;
+        n = p;
+      }
+    });
     // Arrows from one source with the same label share one label, drawn on the first.
     const seenLabel = new Set();
     this.edges.forEach((e) => {
@@ -271,14 +285,13 @@ class Diagram {
       const inner = e.pts.slice(1, -1);
       const label = e.show ? (e.o.step !== undefined ? `${e.o.step}. ` : '') + e.r.label : '';
       const lines = label ? wrapLabel(label) : [];
-      const maxLen = Math.max(0, ...lines.map((l) => l.length));
       const straightH = !inner.length && eq(e.pts[0][1], e.pts[1][1]);
       const straightV = !inner.length && eq(e.pts[0][0], e.pts[1][0]);
       style += straightH || straightV ? 'labelBackgroundColor=none;' : 'labelBackgroundColor=#FFFFFF;';
       const lx = this.labelX(e, lines, straightH, straightV);
       let off = '';
       if (label && straightH) off = '<mxPoint x="0" y="-20" as="offset"/>';
-      else if (label && straightV) off = `<mxPoint x="${Math.round(maxLen * 3.3 + 12)}" y="0" as="offset"/>`;
+      else if (label && straightV) off = `<mxPoint x="${(e.lside || 1) * Math.round(this.textPx(lines, e.r) / 2 + 10)}" y="0" as="offset"/>`;
       const pts = inner.map((p) => `<mxPoint x="${Math.round(p[0] * U)}" y="${Math.round(p[1] * U)}"/>`).join('');
       this.out.push(`<mxCell id="c${++this.n}" value="${label ? esc(lines.join('<br>') + tag(e.r)) : ''}" style="${style}" edge="1" parent="1" source="${s.id}" target="${t.id}"><mxGeometry${lx ? ` x="${lx}"` : ''} relative="1" as="geometry">${pts ? `<Array as="points">${pts}</Array>` : ''}${off}</mxGeometry></mxCell>`);
     });
@@ -289,31 +302,20 @@ class Diagram {
   titleRects() {
     return Object.values(this.nodes).filter((n) => n.abs && n.isCont).map((n) => {
       const w = (n.label.length * 8 + 16) / U;
-      return [n.abs[0] + (n.align === 'left' ? 0.2 : (n.abs[2] - w) / 2), n.abs[1] + 0.05, w, 0.9];
+      const r = [n.abs[0] + (n.align === 'left' ? 0.2 : n.align === 'right' ? n.abs[2] - w - 0.2 : (n.abs[2] - w) / 2), n.abs[1] + 0.05, w, 0.9];
+      r.n = n;
+      return r;
     });
   }
-  labelSize(lines) { return [(Math.max(...lines.map((l) => l.length)) * 6 + 10) / U, (lines.length * 14 + 12) / U]; }
+  // Width in px of the label text, including the source tag line under it.
+  textPx(lines, o) { const tagLen = o && o.src ? `${SRC[o.src] || o.src} ${o.date || ''}`.length : 0; return Math.max(...lines.map((l) => l.length * 6), tagLen * 4.8); }
   // Slide the label of a straight arrow along it until it is clear of container borders and boxes.
   labelX(e, lines, h, v) {
     if (e.o.lx !== undefined) return e.o.lx;
     if (!lines.length) return 0;
-    if (!(h || v)) {
-      // draw.io puts the label of a bent arrow at the middle of its path
-      const [w, hh] = this.labelSize(lines);
-      let tot = 0;
-      for (let k = 0; k < e.pts.length - 1; k++) tot += Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]);
-      let at = tot / 2, c = e.pts[0];
-      for (let k = 0; k < e.pts.length - 1; k++) {
-        const d = Math.hypot(e.pts[k + 1][0] - e.pts[k][0], e.pts[k + 1][1] - e.pts[k][1]);
-        if (at <= d) { c = [e.pts[k][0] + (e.pts[k + 1][0] - e.pts[k][0]) * at / (d || 1), e.pts[k][1] + (e.pts[k + 1][1] - e.pts[k][1]) * at / (d || 1)]; break; }
-        at -= d;
-      }
-      e.lrect = [c[0] - w / 2, c[1] - hh / 2, w, hh];
-      return 0;
-    }
     const [S, E] = [e.pts[0], e.pts[1]];
     const L = Math.hypot(E[0] - S[0], E[1] - S[1]);
-    const lw = (Math.max(...lines.map((l) => l.length)) * 6 + 10) / U, lh = (lines.length * 14 + 12) / U;
+    const lw = (this.textPx(lines, e.r) + 10) / U, lh = (lines.length * 14 + 23) / U;
     const blocks = [];
     Object.values(this.nodes).filter((n) => n.abs && n.isCont).forEach((n) => {
       const [x, y, w, hh] = n.abs;
@@ -321,12 +323,31 @@ class Diagram {
     });
     Object.values(this.nodes).filter((n) => n.isRes && n.name !== e.r.from && n.name !== e.r.to).forEach((n) => blocks.push(n.abs));
     blocks.push(...this.titleRects());
-    for (const x of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6]) {
-      const c = [(S[0] + E[0]) / 2 + (E[0] - S[0]) * x / 2, (S[1] + E[1]) / 2 + (E[1] - S[1]) * x / 2];
-      const r = v ? [c[0] + 0.3, c[1] - lh / 2, lw, lh] : [c[0] - lw / 2, c[1] - 0.5 - lh, lw, lh];
-      if (!blocks.some((b) => r[0] < b[0] + b[2] && b[0] < r[0] + r[2] && r[1] < b[1] + b[3] && b[1] < r[1] + r[3])) { e.lrect = r; return x; }
+    const clear = (r) => !this.edges.some((f) => f !== e && !(f.r.from === e.r.from && (!f.r.label || f.r.label === e.r.label)) && f.pts.slice(1).some((q, m) => hitsRect(f.pts[m], q, r))) && !blocks.some((b) => r[0] < b[0] + b[2] && b[0] < r[0] + r[2] && r[1] < b[1] + b[3] && b[1] < r[1] + r[3]);
+    if (!(h || v)) {
+      // draw.io puts the label of a bent arrow at the middle of its path, and x in -1..1 slides it along the path
+      const tot = e.pts.slice(1).reduce((a, q, m) => a + Math.hypot(q[0] - e.pts[m][0], q[1] - e.pts[m][1]), 0);
+      for (const x of [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4, 0.5, -0.5, 0.6, -0.6, 0.7, -0.7, 0.8, -0.8]) {
+        let at = tot * (0.5 + x / 2), c = e.pts[e.pts.length - 1];
+        for (let m = 0; m < e.pts.length - 1; m++) {
+          const d = Math.hypot(e.pts[m + 1][0] - e.pts[m][0], e.pts[m + 1][1] - e.pts[m][1]);
+          if (at <= d) { c = [e.pts[m][0] + (e.pts[m + 1][0] - e.pts[m][0]) * at / (d || 1), e.pts[m][1] + (e.pts[m + 1][1] - e.pts[m][1]) * at / (d || 1)]; break; }
+          at -= d;
+        }
+        const r = [c[0] - lw / 2, c[1] - lh / 2, lw, lh];
+        e.lrect = r;
+        if (clear(r)) return x;
+      }
+      this.warn.push(`label "${lines.join(' ')}" of ${e.id} overlaps a border, a box, a title or an arrow`);
+      return 0;
     }
-    this.warn.push(`label "${lines.join(' ')}" of ${e.id} overlaps a border, a box or a title`);
+    // A vertical arrow carries its label on the right first, then on the left.
+    for (const side of v ? [1, -1] : [1]) for (const x of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6]) {
+      const c = [(S[0] + E[0]) / 2 + (E[0] - S[0]) * x / 2, (S[1] + E[1]) / 2 + (E[1] - S[1]) * x / 2];
+      const r = v ? [side > 0 ? c[0] + 0.3 : c[0] - 0.3 - lw, c[1] - lh / 2, lw, lh] : [c[0] - lw / 2, c[1] - 0.5 - lh, lw, lh];
+      if (clear(r)) { e.lrect = r; e.lside = side; return x; }
+    }
+    this.warn.push(`label "${lines.join(' ')}" of ${e.id} overlaps a border, a box, a title or an arrow`);
     return 0;
   }
 
@@ -346,6 +367,12 @@ class Diagram {
       if (a.parent !== b.parent) return;
       const [ax, ay, aw, ah] = a.abs, [bx, by, bw, bh] = b.abs;
       if (ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah) this.warn.push(`${a.name} overlaps ${b.name}`);
+    }));
+    // boxes that touch
+    res.forEach((p, i) => res.slice(i + 1).forEach((q) => {
+      if (p.parent !== q.parent) return;
+      const gx = Math.max(p.abs[0] - (q.abs[0] + q.abs[2]), q.abs[0] - (p.abs[0] + p.abs[2])), gy = Math.max(p.abs[1] - (q.abs[1] + q.abs[3]), q.abs[1] - (p.abs[1] + p.abs[3]));
+      if (Math.max(gx, gy) < 0.5 && Math.max(gx, gy) >= 0) this.warn.push(`${p.name} and ${q.name} touch (gap ${Math.max(gx, gy)})`);
     }));
     // equal gaps within a row of boxes
     const rows = {};
@@ -388,6 +415,13 @@ class Diagram {
       this.titleRects().forEach((t) => { if (hit(e.lrect, t)) this.warn.push(`label of ${e.id} overlaps a container title`); });
       res.filter((n) => n.name !== e.r.from && n.name !== e.r.to).forEach((n) => { if (hit(e.lrect, n.abs)) this.warn.push(`label of ${e.id} overlaps box ${n.name}`); });
     });
+    const borders = conts.flatMap((n) => { const [x, y, w, h] = n.abs; return [[x - 0.1, y - 0.1, w + 0.2, 0.2], [x - 0.1, y + h - 0.1, w + 0.2, 0.2], [x - 0.1, y - 0.1, 0.2, h + 0.2], [x + w - 0.1, y - 0.1, 0.2, h + 0.2]]; });
+    const segs = (e) => e.pts.slice(1).map((q, k) => [e.pts[k], q]);
+    lab.forEach((e) => {
+      if (borders.some((b) => hit(e.lrect, b))) this.warn.push(`label of ${e.id} sits on a container border`);
+      this.edges.filter((f) => f !== e && !(f.r.from === e.r.from && (!f.r.label || f.r.label === e.r.label))).forEach((f) => { if (segs(f).some(([p, q]) => hitsRect(p, q, e.lrect))) this.warn.push(`label of ${e.id} is crossed by arrow ${f.id}`); });
+    });
+    this.edges.forEach((e) => this.titleRects().forEach((t) => { if (segs(e).some(([p, q]) => hitsRect(p, q, t))) this.warn.push(`arrow ${e.id} runs through the title of ${t.n.name} (${t.n.align})`); }));
     if (crossings.length) this.warn.push(`${crossings.length} arrow crossings, target 0: ${crossings.join('; ')}`);
   }
   write(file, title) {

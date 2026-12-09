@@ -66,7 +66,8 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 - `scripts/gen.js`: `new Diagram(model, {sx, sy})`, `cont` for containers, `show(key, [cx, cy], parent)` for a model element, `link(id, 'b', 't')` for a model relation, `legend([...])`, `write(file, title)`.
 - A script gives rough centres. `write` sizes the boxes, fits the containers, routes the arrows and draws the legend. `sx` and `sy` scale the centres of one diagram.
 - An arrow attaches by side (`t`, `b`, `l`, `r`), with an optional position (`b:0.25`). `mid` (0 to 1) sets where a three-segment route turns. `out` (units) sets how far a U-route leaves.
-- `write` checks: same size per type, overlaps, equal gaps in a row, text height, source and date on every box and arrow, arrow crossings, arrows through boxes, label on a border, a title or a box, labels over labels, colour contrast.
+- `write` checks: same size per type, overlaps, equal gaps in a row, text height, source and date on every box and arrow, arrow crossings, arrows through boxes, boxes that touch, a label on a border, a title, a box or another arrow, arrows through a container title, colour contrast.
+- `write` fixes by itself: a container title with no set alignment moves aside, or the container grows to the right, when an arrow runs through the title. A label slides along its arrow (vertical arrows: also to the left side) to clear other lines. Source tags count in the label width.
 - Never guess `mxgraph.*` shape names. Look them up with `find-shapes.js` of the drawio skill.
 
 ## Review loop
