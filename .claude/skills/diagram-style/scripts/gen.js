@@ -3,6 +3,8 @@
 // at rough positions and links model relations. write() sizes boxes, fits containers, routes
 // arrows, runs the checks and emits the file. Fix every warning before export.
 const fs = require('fs');
+const { execFileSync } = require('child_process');
+const path = require('path');
 const U = 40;
 const PAD = 1; // container padding in units: left, right, bottom
 const TITLE = 2; // container title band in units
@@ -97,6 +99,8 @@ class Diagram {
     this.sy = o.sy || 1;
     this.icons = !!o.icons;
     this.auto = !!o.auto;
+    // Off by default: the search lowers area and corners, but its cost does not see grouping or arrows along borders.
+    this.optimize = o.optimize === true || process.env.DIAGRAM_OPT === '1';
     this.updated = o.updated || new Date().toISOString().slice(0, 10);
     this.names = { platform: 'Platform', object: 'Service' };
     this.nodes = {};
@@ -174,12 +178,21 @@ class Diagram {
       const root = n.name === 'root';
       const G = root ? 3 : 2;
       kids.forEach((k) => { k.sz = k.isRes ? [W, H] : place(k); k.c = centre(k); });
-      let cols, rows, ok = false;
-      for (const fct of [0.9, 0.7, 0.5, 0.3, 0.1]) {
-        cols = cluster(kids, 0, fct * Math.max(...kids.map((k) => k.sz[0]))); rows = cluster(kids, 1, fct * Math.max(...kids.map((k) => k.sz[1])));
-        if (new Set(kids.map((k) => cols.get(k) + ',' + rows.get(k))).size === kids.length) { ok = true; break; }
+      let plan = this.plan.get(n.name);
+      if (!plan) {
+        // first guess: close rough positions share a column or a row
+        let cols, rows, ok = false;
+        for (const fct of [0.9, 0.7, 0.5, 0.3, 0.1]) {
+          cols = cluster(kids, 0, fct * Math.max(...kids.map((k) => k.sz[0]))); rows = cluster(kids, 1, fct * Math.max(...kids.map((k) => k.sz[1])));
+          if (new Set(kids.map((k) => cols.get(k) + ',' + rows.get(k))).size === kids.length) { ok = true; break; }
+        }
+        if (!ok) throw new Error(`${n.name}: two boxes have the same rough position`);
+        plan = new Map(kids.map((k) => [k, [cols.get(k), rows.get(k)]]));
+        this.plan.set(n.name, plan);
+        this.plan0.set(n.name, new Map(plan));
       }
-      if (!ok) throw new Error(`${n.name}: two boxes have the same rough position`);
+      const cols = { get: (k) => plan.get(k)[0], values: () => kids.map((k) => plan.get(k)[0]) };
+      const rows = { get: (k) => plan.get(k)[1], values: () => kids.map((k) => plan.get(k)[1]) };
       const nc = Math.max(...cols.values()) + 1, nr = Math.max(...rows.values()) + 1;
       const cw = Array(nc).fill(0), rh = Array(nr).fill(0), gx = Array(nc - 1).fill(G), gy = Array(nr - 1).fill(G);
       kids.forEach((k) => { cw[cols.get(k)] = Math.max(cw[cols.get(k)], k.sz[0]); rh[rows.get(k)] = Math.max(rh[rows.get(k)], k.sz[1]); });
@@ -211,10 +224,11 @@ class Diagram {
       n.gutRel = { x: cw.slice(0, -1).map((c, i) => ox + cx[i] + c + gx[i] / 2), y: rh.slice(0, -1).map((c, i) => oy + ry[i] + c + gy[i] / 2) };
       return [w, h];
     };
-    this.gut = { x: [], y: [] };
     const assign = (n, ox, oy) => { this.gut.x.push(...n.gutRel.x.map((v) => v + ox)); this.gut.y.push(...n.gutRel.y.map((v) => v + oy)); n.kids.filter((k) => k.rel).forEach((k) => { k.abs = [ox + k.rel[0], oy + k.rel[1], k.sz[0], k.sz[1]]; if (k.isCont) assign(k, k.abs[0], k.abs[1]); }); };
-    place(this.nodes.root);
-    assign(this.nodes.root, 1, 2);
+    this.plan = new Map(); this.plan0 = new Map();
+    const arrange = () => { this.gut = { x: [], y: [] }; place(this.nodes.root); assign(this.nodes.root, 1, 2); };
+    arrange();
+    if (this.optimize) this.anneal(arrange);
     this.routeAll();
     // A container title with no set alignment moves aside when an arrow runs through it.
     const crossed = (n) => { const t = this.titleRects().find((r) => r.n === n); return this.edges.some((e) => e.pts.slice(1).some((q, k) => hitsRect(e.pts[k], q, t))); };
@@ -239,6 +253,150 @@ class Diagram {
       e.show = !e.r.label || e.o.step !== undefined || !ks.some((k) => seen.has(k));
       ks.forEach((k) => seen.add(k));
     });
+  }
+  // Simulated annealing over the cells of the plan. The cost is made of the rules of the skill:
+  // little area, few corners, no crossings, arrows that run straight, flow downwards.
+  // Several runs from the first guess. The best result by the real routes wins, and the first guess
+  // is a candidate too, so the result is never worse than without the search.
+  anneal(arrange) {
+    const clone = (p) => new Map([...p].map(([k, v]) => [k, new Map([...v].map(([a, c]) => [a, c.slice()]))]));
+    const start = clone(this.plan);
+    const bases = [start];
+    const elk = this.elkPlan(arrange);
+    if (elk) bases.push(elk);
+    const candidates = [];
+    bases.forEach((b) => { candidates.push(b); [7, 13].forEach((sd) => { this.plan = clone(b); candidates.push(this.annealOnce(arrange, sd)); }); });
+    let bestC = Infinity, best = start;
+    candidates.forEach((p) => {
+      this.plan = p; arrange(); this.routeAll();
+      const c = this.realCost();
+      if (c < bestC - 1e-9) { bestC = c; best = p; }
+    });
+    this.plan = best; arrange();
+  }
+  // ELK places the boxes by their arrows. Its positions become one more first guess, as a plan of cells.
+  // Without elkjs (npm ci in the skill folder) the search starts from the guess of the script only.
+  elkPlan(arrange) {
+    if (!fs.existsSync(path.join(__dirname, '..', 'node_modules', 'elkjs'))) return null;
+    const first = Object.values(this.nodes).find((n) => n.isRes && n.abs);
+    const bw = first.abs[2] * U, bh = first.abs[3] * U;
+    const build = (n) => (n.isRes ? { id: n.name, width: bw, height: bh }
+      : { id: n.name, layoutOptions: { 'elk.padding': '[top=80,left=40,bottom=40,right=40]' }, children: n.kids.filter((k) => k.isRes || k.isCont).map(build) });
+    const graph = {
+      id: 'root',
+      layoutOptions: { 'elk.algorithm': 'layered', 'elk.direction': 'DOWN', 'elk.edgeRouting': 'ORTHOGONAL', 'elk.hierarchyHandling': 'INCLUDE_CHILDREN', 'elk.spacing.nodeNode': '80', 'elk.layered.spacing.nodeNodeBetweenLayers': '80' },
+      children: this.nodes.root.kids.filter((k) => k.isRes || k.isCont).map(build),
+      edges: this.edges.filter((e) => this.nodes[e.r.from] && this.nodes[e.r.to]).map((e, i) => ({ id: 'e' + i, sources: [e.r.from], targets: [e.r.to] })),
+    };
+    let pos;
+    try { pos = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'elk-place.js')], { input: JSON.stringify(graph), encoding: 'utf8', timeout: 30000 })); } catch (e) { this.warn.push('ELK start failed: ' + String(e.message).split('\n')[0]); return null; }
+    const plan = new Map();
+    this.plan.forEach((old, name) => {
+      const kids = [...old.keys()];
+      const c = (k, ax) => pos[k.name][ax] / U;
+      const sz = (k, ax) => (k.sz ? k.sz[ax] : pos[k.name][ax + 2] / U);
+      const cluster = (ax, tol) => { const m = new Map(); let idx = -1, last = -Infinity; kids.slice().sort((a, b) => c(a, ax) - c(b, ax)).forEach((k) => { if (c(k, ax) - last > tol) idx++; last = c(k, ax); m.set(k, idx); }); return m; };
+      let cells = null;
+      for (const fct of [0.6, 0.45, 0.3, 0.15, 0.05]) {
+        const cols = cluster(0, fct * Math.max(...kids.map((k) => sz(k, 0)))), rows = cluster(1, fct * Math.max(...kids.map((k) => sz(k, 1))));
+        const m = new Map(kids.map((k) => [k, [cols.get(k), rows.get(k)]]));
+        if (new Set([...m.values()].map((v) => v.join(','))).size === kids.length) { cells = m; break; }
+      }
+      if (cells) plan.set(name, cells);
+    });
+    if (plan.size !== this.plan.size) return null;
+    this.plan0.forEach((p, name) => { if (!plan.has(name)) plan.set(name, p); });
+    return plan;
+  }
+  // The cost of a placement after routing: area, corners, crossings, arrows through boxes.
+  realCost() {
+    const top = this.nodes.root.kids.filter((k) => k.abs);
+    const W = Math.max(...top.map((k) => k.abs[0] + k.abs[2])), H = Math.max(...top.map((k) => k.abs[1] + k.abs[3]));
+    const res = Object.values(this.nodes).filter((n) => n.isRes);
+    let c = 0.05 * W * H + this.edges.reduce((a, e) => a + 8 * (e.pts.length - 2) + 0.3 * e.pts.slice(1).reduce((t, q, i) => t + Math.abs(q[0] - e.pts[i][0]) + Math.abs(q[1] - e.pts[i][1]), 0), 0);
+    this.edges.forEach((e, i) => {
+      const a = this.nodes[e.r.from], b = this.nodes[e.r.to];
+      e.pts.slice(1).forEach((q, k) => {
+        res.filter((n) => n !== a && n !== b && !(function u(x, n2) { for (let p = x; p; p = p.parent) if (p === n2) return true; return false; })(n, a) && !(function u(x, n2) { for (let p = x; p; p = p.parent) if (p === n2) return true; return false; })(n, b)).forEach((n) => { if (hitsRect(e.pts[k], q, n.abs)) c += 500; });
+        this.edges.slice(i + 1).filter((f) => f.r.from !== e.r.from && f.r.to !== e.r.to).forEach((f) => f.pts.slice(1).forEach((r2, m) => { if (cross(e.pts[k], q, f.pts[m], r2)) c += 60; }));
+      });
+    });
+    return c;
+  }
+  annealOnce(arrange, seed0) {
+    let seed = seed0;
+    const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const conts = Object.values(this.nodes).filter((n) => (n.name === 'root' || n.isCont) && this.plan.get(n.name) && this.plan.get(n.name).size > 1);
+    if (!conts.length) return;
+    const cost = () => { arrange(); return this.proxyCost(); };
+    const clone = () => new Map([...this.plan].map(([k, v]) => [k, new Map([...v].map(([a, c]) => [a, c.slice()]))]));
+    const compact = (plan) => {
+      [0, 1].forEach((ax) => {
+        const u = [...new Set([...plan.values()].map((c) => c[ax]))].sort((a, b) => a - b);
+        plan.forEach((c) => { c[ax] = u.indexOf(c[ax]); });
+      });
+    };
+    let cur = cost(), best = cur, bestPlan = clone();
+    const N = 1500, T0 = 20, T1 = 0.2;
+    for (let i = 0; i < N; i++) {
+      const T = T0 * Math.pow(T1 / T0, i / N);
+      const c = conts[Math.floor(rnd() * conts.length)];
+      const plan = this.plan.get(c.name), backup = new Map([...plan].map(([k, v]) => [k, v.slice()]));
+      const kids = [...plan.keys()];
+      const k = kids[Math.floor(rnd() * kids.length)];
+      if (rnd() < 0.5) {
+        const o = kids[Math.floor(rnd() * kids.length)];
+        if (o === k) continue;
+        const a = plan.get(k).slice(); plan.set(k, plan.get(o).slice()); plan.set(o, a);
+      } else {
+        const nc = Math.max(...[...plan.values()].map((v) => v[0])) + 1, nr = Math.max(...[...plan.values()].map((v) => v[1])) + 1;
+        const cell = [Math.floor(rnd() * (nc + 2)) - 1, Math.floor(rnd() * (nr + 2)) - 1];
+        if ([...plan.values()].some((v) => v[0] === cell[0] && v[1] === cell[1])) continue;
+        plan.set(k, cell);
+      }
+      compact(plan);
+      const next = cost();
+      if (next <= cur || rnd() < Math.exp((cur - next) / T)) { cur = next; if (cur < best - 1e-9) { best = cur; bestPlan = clone(); } } else backup.forEach((v, kk) => plan.set(kk, v));
+    }
+    this.plan = bestPlan;
+    arrange();
+    return bestPlan;
+  }
+  // A quick estimate of the cost of the current placement. The routes come later.
+  proxyCost() {
+    const res = Object.values(this.nodes).filter((n) => n.isRes && n.abs);
+    const under = (x, n) => { for (let p = x; p; p = p.parent) if (p === n) return true; return false; };
+    const top = this.nodes.root.kids.filter((k) => k.abs);
+    const Wt = Math.max(...top.map((k) => k.abs[0] + k.abs[2])), Ht = Math.max(...top.map((k) => k.abs[1] + k.abs[3]));
+    let c = 0.05 * Wt * Ht + 0.5 * (Wt + Ht);
+    const lines = [];
+    this.edges.forEach((e) => {
+      const a = this.nodes[e.r.from], b = this.nodes[e.r.to];
+      if (!a || !b || !a.abs || !b.abs) return;
+      const ox = Math.min(a.abs[0] + a.abs[2], b.abs[0] + b.abs[2]) - Math.max(a.abs[0], b.abs[0]);
+      const oy = Math.min(a.abs[1] + a.abs[3], b.abs[1] + b.abs[3]) - Math.max(a.abs[1], b.abs[1]);
+      const ca = [a.abs[0] + a.abs[2] / 2, a.abs[1] + a.abs[3] / 2], cb = [b.abs[0] + b.abs[2] / 2, b.abs[1] + b.abs[3] / 2];
+      const others = res.filter((n) => !under(n, a) && !under(n, b));
+      const blocked = (p, q) => others.some((n) => hitsRect(p, q, n.abs));
+      let pts, bends = 0;
+      if (ox >= 1) { const x = Math.abs(ca[0] - cb[0]) < 1e-6 ? ca[0] : (Math.max(a.abs[0], b.abs[0]) + Math.min(a.abs[0] + a.abs[2], b.abs[0] + b.abs[2])) / 2; pts = [[x, ca[1]], [x, cb[1]]]; c += 3 * Math.abs(ca[0] - cb[0]) / Math.max(1, a.abs[2]); }
+      else if (oy >= 1) { const y = Math.abs(ca[1] - cb[1]) < 1e-6 ? ca[1] : (Math.max(a.abs[1], b.abs[1]) + Math.min(a.abs[1] + a.abs[3], b.abs[1] + b.abs[3])) / 2; pts = [[ca[0], y], [cb[0], y]]; c += 3 * Math.abs(ca[1] - cb[1]) / Math.max(1, a.abs[3]); }
+      else {
+        const l1 = [ca, [ca[0], cb[1]], cb], l2 = [ca, [cb[0], ca[1]], cb];
+        const ok1 = !blocked(l1[0], l1[1]) && !blocked(l1[1], l1[2]), ok2 = !blocked(l2[0], l2[1]) && !blocked(l2[1], l2[2]);
+        pts = ok1 ? l1 : ok2 ? l2 : l1; bends = 1; if (!ok1 && !ok2) bends += 2;
+      }
+      if (pts.length === 2 && blocked(pts[0], pts[1])) bends += 2;
+      const len = pts.slice(1).reduce((t, q, i) => t + Math.abs(q[0] - pts[i][0]) + Math.abs(q[1] - pts[i][1]), 0);
+      c += len + 8 * bends + 0.5 * Math.max(0, ca[1] - cb[1]);
+      lines.push({ e, pts });
+    });
+    lines.forEach((p, i) => lines.slice(i + 1).forEach((q) => {
+      if (p.e.r.from === q.e.r.from || p.e.r.to === q.e.r.to || p.e.r.from === q.e.r.to || p.e.r.to === q.e.r.from) return;
+      for (let m = 0; m < p.pts.length - 1; m++) for (let k = 0; k < q.pts.length - 1; k++) if (cross(p.pts[m], p.pts[m + 1], q.pts[k], q.pts[k + 1])) c += 40;
+    }));
+    this.plan0.forEach((p0, name) => { const p = this.plan.get(name); p0.forEach((v, k) => { const w = p.get(k); c += 0.4 * (Math.abs(v[0] - w[0]) + Math.abs(v[1] - w[1])); }); });
+    return c;
   }
   // Without auto mode, the script names the sides. With auto mode, every arrow takes the route with
   // the fewest corners that crosses no box. Arrows that share a side spread along it.
@@ -288,6 +446,7 @@ class Diagram {
         if (!best || c < best.c) best = { c, pts, sp, tp, fs, ft };
       });
     });
+    if (!best && fixed) return this.bestRoute(e, others, used, null);
     if (!best) throw new Error(`relation ${e.id}: no route`);
     return best;
   }
@@ -305,14 +464,14 @@ class Diagram {
         const lo = Math.max(s.abs[0], t.abs[0]) + 0.3, hi = Math.min(s.abs[0] + s.abs[2], t.abs[0] + t.abs[2]) - 0.3;
         if (lo <= hi) { const x = S[0] >= lo && S[0] <= hi ? S[0] : E[0] >= lo && E[0] <= hi ? E[0] : (lo + hi) / 2; out.push([[x, S[1]], [x, E[1]]]); }
       }
-      between(g.y, S[1], E[1]).forEach((my) => out.push([S, [S[0], my], [E[0], my], E]));
+      between([...g.y, Math.round((S[1] + E[1])) / 2], S[1], E[1]).forEach((my) => out.push([S, [S[0], my], [E[0], my], E]));
     } else if (!vS && !vE && sp !== tp) {
       if (Math.abs(S[1] - E[1]) < 1e-6) out.push([S, E]);
       else if (free) {
         const lo = Math.max(s.abs[1], t.abs[1]) + 0.3, hi = Math.min(s.abs[1] + s.abs[3], t.abs[1] + t.abs[3]) - 0.3;
         if (lo <= hi) { const y = S[1] >= lo && S[1] <= hi ? S[1] : E[1] >= lo && E[1] <= hi ? E[1] : (lo + hi) / 2; out.push([[S[0], y], [E[0], y]]); }
       }
-      between(g.x, S[0], E[0]).forEach((mx) => out.push([S, [mx, S[1]], [mx, E[1]], E]));
+      between([...g.x, Math.round((S[0] + E[0])) / 2], S[0], E[0]).forEach((mx) => out.push([S, [mx, S[1]], [mx, E[1]], E]));
     } else if (sp === tp) {
       [1, 2, 3].forEach((o) => {
         if (vS) { const y = sp === 'b' ? Math.max(S[1], E[1]) + o : Math.min(S[1], E[1]) - o; out.push([S, [S[0], y], [E[0], y], E]); }
@@ -596,11 +755,14 @@ class Diagram {
     this.emit(title);
     this.checks();
     this.drawLegend();
-    const xml = `<mxfile host="app.diagrams.net"><diagram id="d" name="${esc(title)}"><mxGraphModel dx="1600" dy="1000" grid="1" gridSize="${U / 2}" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="3000" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${this.out.join('\n')}</root></mxGraphModel></diagram></mxfile>\n`;
+    const xml = `<mxfile host="app.diagrams.net"><diagram id="d" name="${esc(title)}"><mxGraphModel background="#ffffff" dx="1600" dy="1000" grid="1" gridSize="${U / 2}" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="3000" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${this.out.join('\n')}</root></mxGraphModel></diagram></mxfile>\n`;
     fs.writeFileSync(file, xml);
     const count = Object.values(this.nodes).filter((n) => n.isRes).length;
-    console.log(`${file.split('/').pop()}: ${count} elements, ${this.edges.length} arrows, ${this.warn.length} warnings`);
+    const top = this.nodes.root.kids.filter((k) => k.abs), corners = this.edges.reduce((a, e) => a + e.pts.length - 2, 0);
+    const size = `${Math.max(...top.map((k) => k.abs[0] + k.abs[2]))}x${Math.max(...top.map((k) => k.abs[1] + k.abs[3]))} units, ${corners} corners`;
+    console.log(`${file.split('/').pop()}: ${count} elements, ${this.edges.length} arrows, ${size}, ${this.warn.length} warnings`);
     this.warn.forEach((w) => console.log('  WARN', w));
+    if (process.env.DIAGRAM_ELK) require('./elk-compare.js').compare(this).then((l) => console.log('  ' + file.split('/').pop() + ' ' + l)).catch((e) => console.log('  ELK failed: ' + e.message));
   }
 }
 

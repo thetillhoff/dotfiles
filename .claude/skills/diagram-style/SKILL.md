@@ -68,6 +68,7 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 - In `auto` mode `write` picks the sides and the routes. Without it, name the sides: `link(id, 'b', 't')`, a position `b:0.25`, `mid` for the turn of a route and `out` for a U-route.
 - `write` checks: children inside their container, overlaps, touching boxes, text height, a source and a date in the model, arrow crossings, arrows through boxes, arrows that do not end on a border, a label on a border, a title, a box or another arrow, arrows through a container title, colour contrast.
 - `write` fixes by itself: a container title moves aside, breaks into two lines, or the container grows to the right, when an arrow runs through it. A label slides along its arrow to clear other lines.
+- Opt-in search: `DIAGRAM_OPT=1` (or `optimize: true`) searches other placements by simulated annealing and keeps the best by area, corners and crossings. It is off by default: its cost does not see grouping or arrows along container borders, and the result can look worse. `DIAGRAM_ELK=1` prints the size, corners and crossings that ELK (elkjs, pinned in `package.json`, run `npm install` in this folder) reaches for the same diagram. Use it as a second opinion only.
 - Never guess `mxgraph.*` shape names. Look them up with `find-shapes.js` of the drawio skill.
 
 ## Review loop
