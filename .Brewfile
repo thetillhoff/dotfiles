@@ -32,6 +32,8 @@ brew "cilium-cli"
 brew "cmake"
 # Fix common misspellings in source code and text files
 brew "codespell"
+# Lint commit messages according to a commit convention
+brew "commitlint"
 # Distributed, open source, package manager for C/C++
 brew "conan"
 # GNU File, Shell, and Text utilities
@@ -174,6 +176,8 @@ brew "thetillhoff/tap/kern", trusted: true
 brew "thetillhoff/tap/temingo", link: false, trusted: true
 # Verifies web things
 brew "thetillhoff/tap/webscan", trusted: true
+# Microsoft Azure CLI 2.0
+cask "azure-cli"
 # Terminal-based AI coding assistant
 cask "claude-code"
 # Meslo LG patched with Nerd Fonts developer icons
