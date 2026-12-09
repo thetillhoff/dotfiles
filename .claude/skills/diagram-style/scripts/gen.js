@@ -5,7 +5,7 @@
 const fs = require('fs');
 const U = 40;
 const PAD = 1; // container padding in units: left, right, bottom
-const TITLE = 1.5; // container title band in units
+const TITLE = 2; // container title band in units
 const GREY = '#6B6B6B';
 const ALPHA = { platform: 8, object: 30 }; // fill opacity in percent
 const BASE = '#0072B2'; // colour of an object outside any coloured platform
@@ -40,8 +40,8 @@ const lum = (h) => {
 };
 const contrast = (h) => 1.05 / (lum(h) + 0.05);
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const SRC = { live: 'verified live on', doc: 'from docs on', assumed: 'assumed on' };
-const tag = (o) => (o && o.src ? `<br><font style="font-size:9px;color:${GREY}"><i>${SRC[o.src] || o.src} ${o.date || ''}</i></font>` : '');
+// Only an assumed box carries a mark. The source and the date stay in the model.
+const tag = (o) => (o && o.src === 'assumed' ? `<br><font style="font-size:9px;color:${GREY}"><i>assumed</i></font>` : '');
 const DOT = 'dashed=1;dashPattern=1 3;';
 const DASH = 'dashed=1;dashPattern=8 6;';
 const cpx = (i) => (i === 0 ? 7 : 6.3);
@@ -50,6 +50,14 @@ function wrapCount(line, i) {
   let n = 1, cur = 0;
   line.split(' ').forEach((w) => { if (cur && cur + 1 + w.length > per) { n++; cur = w.length; } else cur += (cur ? 1 : 0) + w.length; });
   return n;
+}
+// A container title that fills more than half of the width breaks into two lines, so arrows can pass beside it.
+function titleLines(label, widthUnits) {
+  if (label.length * 8 + 16 <= 0.55 * widthUnits * U || !label.includes(' ')) return [label];
+  const mid = label.length / 2;
+  let best = -1;
+  label.split('').forEach((c, i) => { if (c === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i; });
+  return [label.slice(0, best), label.slice(best + 1)];
 }
 function wrapLabel(text) {
   const out = [];
@@ -88,6 +96,9 @@ class Diagram {
     this.sx = o.sx || 1;
     this.sy = o.sy || 1;
     this.icons = !!o.icons;
+    this.auto = !!o.auto;
+    this.updated = o.updated || new Date().toISOString().slice(0, 10);
+    this.names = { platform: 'Platform', object: 'Service' };
     this.nodes = {};
     this.edges = [];
     this.warn = [];
@@ -105,9 +116,10 @@ class Diagram {
   }
   // The rect only places the container in the script order. write() fits it to its children.
   // kind: 'platform' (default; cloud, project, account) or 'object' (cluster, VM, group of resources).
-  cont(name, label, color, rect, parent, align, kind) {
+  // skip: empty rows above the children, so they line up with the boxes of a neighbour container.
+  cont(name, label, color, rect, parent, align, kind, skip) {
     const n = this.node(name, parent || 'root', rect);
-    Object.assign(n, { isCont: true, label, color, align: align || 'left', autoAlign: !align, kind: kind || 'platform' });
+    Object.assign(n, { isCont: true, label, color, align: align || 'left', autoAlign: !align, kind: kind || 'platform', skip: skip || 0 });
     if (contrast(color) < 3) this.warn.push(`${name} colour ${color} has contrast ${contrast(color).toFixed(1)}:1, need 3:1`);
     return n;
   }
@@ -128,78 +140,229 @@ class Diagram {
     this.edges.push({ id, r, sp, tp, o: o || {} });
   }
   // Line types of the view. write() adds the types, the assumed mark and the source tag.
-  legend(lineItems) { this.legendLines = lineItems; }
+  // names: what the legend calls the two categories, for example { object: 'VM' }.
+  legend(lineItems, names) { this.legendLines = lineItems; Object.assign(this.names, names); }
 
+  // One size for every box. Boxes and containers sit on a grid: positions that are close share a
+  // column or a row, the gaps are whole units, and a gap has room for the label of its arrows.
   layout() {
     const res = Object.values(this.nodes).filter((n) => n.isRes);
-    const size = {};
+    let W = 0, H = 0;
     res.forEach((n) => {
       const t = TYPES[n.type];
       n.padL = (this.icons && t.s) || t.actor ? 60 : 10;
-      const tw = Math.min(MAXT, Math.max(...n.lines.map((l, i) => l.length * cpx(i)), n.src ? 130 : 0));
+      const tw = Math.min(MAXT, Math.max(...n.lines.map((l, i) => l.length * cpx(i))));
       n.nl = n.lines.reduce((a, l, i) => a + wrapCount(l, i), 0);
-      const w = Math.ceil((tw + n.padL + 8) / U);
-      const h = Math.max(2, Math.ceil((n.nl * 15 + (n.src ? 11 : 0) + 12) / U));
-      const s = size[n.type] || (size[n.type] = { w: 0, h: 0 });
-      s.w = Math.max(s.w, w);
-      s.h = Math.max(s.h, h);
+      W = Math.max(W, Math.ceil((tw + n.padL + 8) / U));
+      H = Math.max(H, 2, Math.ceil((n.nl * 15 + (n.src === 'assumed' ? 11 : 0) + 12) / U));
     });
-    res.forEach((n) => {
-      const s = size[n.type];
-      const cx = (n.old.length === 2 ? n.old[0] : n.old[0] + n.old[2] / 2) * this.sx, cy = (n.old.length === 2 ? n.old[1] : n.old[1] + n.old[3] / 2) * this.sy;
-      n.abs = [Math.round(cx - s.w / 2), Math.round(cy - s.h / 2), s.w, s.h];
-    });
-    // rounding noise: boxes of one row get equal gaps
-    const rows = {};
-    res.forEach((n) => (rows[n.parent.name + '@' + n.abs[1]] = rows[n.parent.name + '@' + n.abs[1]] || []).push(n));
-    Object.values(rows).filter((l) => l.length > 1).forEach((l) => {
-      l.sort((a, b) => a.abs[0] - b.abs[0]);
-      const gaps = l.slice(1).map((n, i) => n.abs[0] - (l[i].abs[0] + l[i].abs[2]));
-      if (Math.max(...gaps) - Math.min(...gaps) > 1) return;
-      const g = Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length);
-      let x = l[0].abs[0];
-      l.forEach((n) => { n.abs[0] = x; x += n.abs[2] + g; });
-    });
-    Object.values(this.nodes).filter((n) => n.isCont).sort((a, b) => b.depth - a.depth).forEach((n) => {
-      const k = n.kids.filter((c) => c.abs);
-      if (!k.length) throw new Error(`${n.name} has no children`);
-      const x0 = Math.min(...k.map((c) => c.abs[0])) - PAD, y0 = Math.min(...k.map((c) => c.abs[1])) - TITLE;
-      const x1 = Math.max(...k.map((c) => c.abs[0] + c.abs[2])) + PAD, y1 = Math.max(...k.map((c) => c.abs[1] + c.abs[3])) + PAD;
-      n.abs = [x0, y0, x1 - x0, y1 - y0];
-    });
-    const all = Object.values(this.nodes).filter((n) => n.abs);
-    const dx = Math.ceil(1 - Math.min(...all.map((n) => n.abs[0]))), dy = Math.ceil(2 - Math.min(...all.map((n) => n.abs[1])));
-    this.shift = [dx, dy];
-    all.forEach((n) => { n.abs = [n.abs[0] + dx, n.abs[1] + dy, n.abs[2], n.abs[3]]; });
-    this.edges.forEach((e) => this.route(e));
+    const under = (x, n) => { for (let p = x.parent; p; p = p.parent) if (p === n) return true; return false; };
+    const centre = (n) => {
+      const r = n.isRes ? [n] : res.filter((x) => under(x, n));
+      const c = (x) => (x.old.length === 2 ? [x.old[0], x.old[1]] : [x.old[0] + x.old[2] / 2, x.old[1] + x.old[3] / 2]);
+      return [r.reduce((a, x) => a + c(x)[0], 0) / r.length * this.sx, r.reduce((a, x) => a + c(x)[1], 0) / r.length * this.sy];
+    };
+    const atLevel = (x, n) => { while (x && x.parent !== n) x = x.parent; return x; };
+    const cluster = (kids, axis, tol) => {
+      const m = new Map();
+      let idx = -1, last = -Infinity;
+      kids.slice().sort((a, b) => a.c[axis] - b.c[axis]).forEach((k) => { if (k.c[axis] - last > tol) idx++; last = k.c[axis]; m.set(k, idx); });
+      return m;
+    };
+    const place = (n) => {
+      const kids = n.kids.filter((k) => k.isRes || k.isCont);
+      const root = n.name === 'root';
+      const G = root ? 3 : 2;
+      kids.forEach((k) => { k.sz = k.isRes ? [W, H] : place(k); k.c = centre(k); });
+      let cols, rows, ok = false;
+      for (const fct of [0.9, 0.7, 0.5, 0.3, 0.1]) {
+        cols = cluster(kids, 0, fct * Math.max(...kids.map((k) => k.sz[0]))); rows = cluster(kids, 1, fct * Math.max(...kids.map((k) => k.sz[1])));
+        if (new Set(kids.map((k) => cols.get(k) + ',' + rows.get(k))).size === kids.length) { ok = true; break; }
+      }
+      if (!ok) throw new Error(`${n.name}: two boxes have the same rough position`);
+      const nc = Math.max(...cols.values()) + 1, nr = Math.max(...rows.values()) + 1;
+      const cw = Array(nc).fill(0), rh = Array(nr).fill(0), gx = Array(nc - 1).fill(G), gy = Array(nr - 1).fill(G);
+      kids.forEach((k) => { cw[cols.get(k)] = Math.max(cw[cols.get(k)], k.sz[0]); rh[rows.get(k)] = Math.max(rh[rows.get(k)], k.sz[1]); });
+      this.edges.forEach((e) => {
+        const a = this.nodes[e.r.from], b = this.nodes[e.r.to];
+        if (!a || !b || !e.r.label) return;
+        const ka = atLevel(a, n), kb = atLevel(b, n);
+        if (!ka || !kb || ka === kb || !kids.includes(ka) || !kids.includes(kb)) return;
+        const ca = cols.get(ka), cb = cols.get(kb);
+        if (Math.abs(ca - cb) === 1 && rows.get(ka) === rows.get(kb)) { const i = Math.min(ca, cb); gx[i] = Math.max(gx[i], Math.ceil(this.textPx(wrapLabel(e.r.label)) / U + 2)); }
+      });
+      // equal spacing: every gap of a row of columns is as wide as the widest one
+      gx.fill(Math.max(G, ...gx)); gy.fill(Math.max(G, ...gy));
+      const sum = (a) => a.reduce((x, y) => x + y, 0);
+      const cx = [], ry = [];
+      let acc = 0; cw.forEach((w, i) => { cx.push(acc); acc += w + (gx[i] || 0); });
+      acc = 0; rh.forEach((h, i) => { ry.push(acc); acc += h + (gy[i] || 0); });
+      const contentW = sum(cw) + sum(gx), contentH = sum(rh) + sum(gy);
+      let w = contentW, h = contentH, ox = 0, oy = 0;
+      if (!root) {
+        const tl = titleLines(n.label, contentW + 2 * PAD);
+        w = Math.max(contentW + 2 * PAD, Math.ceil((Math.max(...tl.map((l) => l.length)) * 8 + 16) / U + 0.4));
+        oy = TITLE + n.skip * (H + G);
+        h = contentH + oy + PAD;
+        ox = Math.round(((w - contentW) / 2) * 2) / 2;
+      }
+      const half = (v) => Math.round(v * 2) / 2;
+      kids.forEach((k) => { k.rel = [half(ox + cx[cols.get(k)] + (cw[cols.get(k)] - k.sz[0]) / 2), half(oy + ry[rows.get(k)] + (rh[rows.get(k)] - k.sz[1]) / 2)]; });
+      n.gutRel = { x: cw.slice(0, -1).map((c, i) => ox + cx[i] + c + gx[i] / 2), y: rh.slice(0, -1).map((c, i) => oy + ry[i] + c + gy[i] / 2) };
+      return [w, h];
+    };
+    this.gut = { x: [], y: [] };
+    const assign = (n, ox, oy) => { this.gut.x.push(...n.gutRel.x.map((v) => v + ox)); this.gut.y.push(...n.gutRel.y.map((v) => v + oy)); n.kids.filter((k) => k.rel).forEach((k) => { k.abs = [ox + k.rel[0], oy + k.rel[1], k.sz[0], k.sz[1]]; if (k.isCont) assign(k, k.abs[0], k.abs[1]); }); };
+    place(this.nodes.root);
+    assign(this.nodes.root, 1, 2);
+    this.routeAll();
     // A container title with no set alignment moves aside when an arrow runs through it.
-    const crossed = (n) => { const [t] = [this.titleRects().find((r) => r.n === n)]; return this.edges.some((e) => e.pts.slice(1).some((q, k) => hitsRect(e.pts[k], q, t))); };
+    const crossed = (n) => { const t = this.titleRects().find((r) => r.n === n); return this.edges.some((e) => e.pts.slice(1).some((q, k) => hitsRect(e.pts[k], q, t))); };
+    let widened = false;
     Object.values(this.nodes).filter((n) => n.isCont && n.autoAlign).forEach((n) => {
       for (const a of ['left', 'right', 'center']) { n.align = a; if (!crossed(n)) return; }
       // No alignment clears the arrows: widen the container to the right and put the title in the new space.
-      const w = this.titleRects().find((r) => r.n === n)[2] + 0.4;
-      n.abs[2] += w;
+      n.abs[2] += this.titleRects().find((r) => r.n === n)[2] + 0.4;
       n.align = 'right';
+      widened = true;
       for (let p = n.parent; p && p.abs; p = p.parent) {
         const need = n.abs[0] + n.abs[2] + PAD - (p.abs[0] + p.abs[2]);
         if (need > 0) p.abs[2] += need;
         n = p;
       }
     });
-    // Arrows from one source with the same label share one label, drawn on the first.
-    const seenLabel = new Set();
+    if (widened) this.routeAll();
+    // Arrows from one source, or into one target, with the same label share one label, drawn on the first.
+    const seen = new Set();
     this.edges.forEach((e) => {
-      const k = e.r.from + '|' + e.r.label + '|' + e.r.src;
-      e.show = !e.r.label || e.o.step !== undefined || !seenLabel.has(k);
-      seenLabel.add(k);
+      const ks = ['>' + e.r.from + '|' + e.r.label];
+      e.show = !e.r.label || e.o.step !== undefined || !ks.some((k) => seen.has(k));
+      ks.forEach((k) => seen.add(k));
     });
+  }
+  // Without auto mode, the script names the sides. With auto mode, every arrow takes the route with
+  // the fewest corners that crosses no box. Arrows that share a side spread along it.
+  routeAll() {
+    if (!this.auto) { this.edges.forEach((e) => this.route(e)); return; }
+    const dist = (e) => { const a = this.nodes[e.r.from].abs, b = this.nodes[e.r.to].abs; return Math.hypot(a[0] + a[2] / 2 - b[0] - b[2] / 2, a[1] + a[3] / 2 - b[1] - b[3] / 2); };
+    const order = this.edges.slice().sort((a, b) => dist(a) - dist(b));
+    const pass = (fixed) => {
+      const done = [], used = {};
+      order.forEach((e) => {
+        const b = this.bestRoute(e, done, used, fixed && fixed.get(e));
+        Object.assign(e, { pts: b.pts, sp: b.sp, tp: b.tp, fs: b.fs, ft: b.ft });
+        done.push(e);
+        [[e.r.from, b.sp], [e.r.to, b.tp]].forEach(([n, sd]) => { used[n + '|' + sd] = (used[n + '|' + sd] || 0) + 1; });
+      });
+    };
+    pass(null);
+    const groups = {};
+    this.edges.forEach((e) => [[e.r.from, e.sp, 'fs', e.r.to], [e.r.to, e.tp, 'ft', e.r.from]].forEach(([n, sd, k, other]) => (groups[n + '|' + sd] = groups[n + '|' + sd] || []).push({ e, k, other, sd })));
+    const fixed = new Map();
+    let spread = false;
+    Object.values(groups).filter((l) => l.length > 1).forEach((list) => {
+      spread = true;
+      const axis = list[0].sd === 't' || list[0].sd === 'b' ? 0 : 1;
+      const pos = (o) => { const n = this.nodes[o.other]; return n.abs[axis] + n.abs[axis + 2] / 2; };
+      list.sort((a, b) => pos(a) - pos(b)).forEach((o, i) => {
+        const x = fixed.get(o.e) || { sp: o.e.sp, tp: o.e.tp, fs: o.e.fs, ft: o.e.ft };
+        x[o.k] = (i + 1) / (list.length + 1);
+        fixed.set(o.e, x);
+      });
+    });
+    if (spread) {
+      this.edges.filter((e) => !fixed.has(e)).forEach((e) => fixed.set(e, { sp: e.sp, tp: e.tp, fs: e.fs, ft: e.ft }));
+      pass(fixed);
+    }
+  }
+  bestRoute(e, others, used, fixed) {
+    const s = this.nodes[e.r.from], t = this.nodes[e.r.to];
+    if (!s || !t) throw new Error(`relation ${e.id}: node missing in this view`);
+    const sides = ['t', 'b', 'l', 'r'];
+    let best = null;
+    const pairs = fixed ? [[fixed.sp, fixed.tp]] : sides.flatMap((a) => sides.map((b) => [a, b]));
+    pairs.forEach(([sp, tp]) => {
+      const fs = fixed ? fixed.fs : 0.5, ft = fixed ? fixed.ft : 0.5;
+      this.cands(s, t, sp, tp, fs, ft, !fixed).forEach((pts) => {
+        const c = this.cost(pts, s, t, others, e) + 3 * ((used[e.r.from + '|' + sp] || 0) + (used[e.r.to + '|' + tp] || 0));
+        if (!best || c < best.c) best = { c, pts, sp, tp, fs, ft };
+      });
+    });
+    if (!best) throw new Error(`relation ${e.id}: no route`);
+    return best;
+  }
+  // Orthogonal routes from side sp of s to side tp of t. free: an end can slide to make the line straight.
+  cands(s, t, sp, tp, fs, ft, free) {
+    const nrm = { t: [0, -1], b: [0, 1], l: [-1, 0], r: [1, 0] };
+    const S = onSide(s, { side: sp, f: fs }), E = onSide(t, { side: tp, f: ft });
+    const vS = sp === 't' || sp === 'b', vE = tp === 't' || tp === 'b';
+    const out = [];
+    const g = this.gut || { x: [], y: [] };
+    const between = (arr, a, b) => arr.filter((v) => v > Math.min(a, b) + 0.2 && v < Math.max(a, b) - 0.2);
+    if (vS && vE && sp !== tp) {
+      if (Math.abs(S[0] - E[0]) < 1e-6) out.push([S, E]);
+      else if (free) {
+        const lo = Math.max(s.abs[0], t.abs[0]) + 0.3, hi = Math.min(s.abs[0] + s.abs[2], t.abs[0] + t.abs[2]) - 0.3;
+        if (lo <= hi) { const x = S[0] >= lo && S[0] <= hi ? S[0] : E[0] >= lo && E[0] <= hi ? E[0] : (lo + hi) / 2; out.push([[x, S[1]], [x, E[1]]]); }
+      }
+      between(g.y, S[1], E[1]).forEach((my) => out.push([S, [S[0], my], [E[0], my], E]));
+    } else if (!vS && !vE && sp !== tp) {
+      if (Math.abs(S[1] - E[1]) < 1e-6) out.push([S, E]);
+      else if (free) {
+        const lo = Math.max(s.abs[1], t.abs[1]) + 0.3, hi = Math.min(s.abs[1] + s.abs[3], t.abs[1] + t.abs[3]) - 0.3;
+        if (lo <= hi) { const y = S[1] >= lo && S[1] <= hi ? S[1] : E[1] >= lo && E[1] <= hi ? E[1] : (lo + hi) / 2; out.push([[S[0], y], [E[0], y]]); }
+      }
+      between(g.x, S[0], E[0]).forEach((mx) => out.push([S, [mx, S[1]], [mx, E[1]], E]));
+    } else if (sp === tp) {
+      [1, 2, 3].forEach((o) => {
+        if (vS) { const y = sp === 'b' ? Math.max(S[1], E[1]) + o : Math.min(S[1], E[1]) - o; out.push([S, [S[0], y], [E[0], y], E]); }
+        else { const x = sp === 'r' ? Math.max(S[0], E[0]) + o : Math.min(S[0], E[0]) - o; out.push([S, [x, S[1]], [x, E[1]], E]); }
+      });
+    } else out.push(vS ? [S, [S[0], E[1]], E] : [S, [E[0], S[1]], E]);
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+    return out.map((p) => p.map((q) => q.slice())).filter((p) => {
+      const v1 = [p[1][0] - p[0][0], p[1][1] - p[0][1]], n = p.length, v2 = [p[n - 1][0] - p[n - 2][0], p[n - 1][1] - p[n - 2][1]];
+      return dot(v1, nrm[sp]) > 1e-6 && dot(v2, nrm[tp]) < -1e-6;
+    });
+  }
+  // Arrows from one source, or into one target, form a bus: they can share a run.
+  cost(pts, s, t, others, me) {
+    const under = (x, n) => { for (let p = x; p; p = p.parent) if (p === n) return true; return false; };
+    const boxes = Object.values(this.nodes).filter((n) => n.isRes && !under(n, s) && !under(n, t));
+    const titles = this.titleRects();
+    let c = (pts.length - 2) * 10, hits = 0;
+    for (let k = 0; k < pts.length - 1; k++) {
+      const p = pts[k], q = pts[k + 1];
+      c += 0.05 * Math.hypot(q[0] - p[0], q[1] - p[1]);
+      boxes.forEach((n) => { if (hitsRect(p, q, n.abs)) hits++; });
+      titles.forEach((r) => { if (hitsRect(p, q, r)) c += 5; }); // the title moves or the container grows
+      others.filter((o) => ![o.r.from, o.r.to].some((n) => n === me.r.from || n === me.r.to)).forEach((o) => o.pts.slice(1).forEach((b, m) => {
+        const a = o.pts[m];
+        if (cross(p, q, a, b)) c += 40;
+        const vp = Math.abs(p[0] - q[0]) < 1e-6, vo = Math.abs(a[0] - b[0]) < 1e-6;
+        if (vp && vo && Math.abs(p[0] - a[0]) < 0.01 && Math.min(Math.max(p[1], q[1]), Math.max(a[1], b[1])) - Math.max(Math.min(p[1], q[1]), Math.min(a[1], b[1])) > 0.1) c += 60;
+        if (!vp && !vo && Math.abs(p[1] - a[1]) < 0.01 && Math.min(Math.max(p[0], q[0]), Math.max(a[0], b[0])) - Math.max(Math.min(p[0], q[0]), Math.min(a[0], b[0])) > 0.1) c += 60;
+      }));
+    }
+    return c + 1000 * hits;
   }
   // Arrows attach by side: 't', 'b', 'l', 'r', optionally with a position along the side, 'b:0.25'.
   // o.mid (0..1) sets where a three-segment route turns, o.out (units) how far a U-route leaves.
   route(e) {
     const s = this.nodes[e.r.from], t = this.nodes[e.r.to];
     if (!s || !t) throw new Error(`relation ${e.id}: node missing in this view`);
-    const parse = (p) => { const [side, f] = String(p).split(':'); return { side, f: f === undefined ? 0.5 : +f }; };
+    const parse = (p) => { const [side, f] = String(p).split(':'); return { side, f: f === undefined ? 0.5 : +f, fixed: f !== undefined }; };
+    const conts = Object.values(this.nodes).filter((n) => n.isCont && n.abs);
+    // A run of a route never lies on a container border.
+    const off = (axis, v, a, b) => {
+      const lo = Math.min(a, b), hi = Math.max(a, b);
+      for (let i = 0; i < 4; i++) {
+        const hitB = conts.some((n) => { const [x, y, w, h] = n.abs, p = axis === 0 ? [x, x + w, y, y + h] : [y, y + h, x, x + w]; return (Math.abs(v - p[0]) < 0.2 || Math.abs(v - p[1]) < 0.2) && p[3] > lo && p[2] < hi; });
+        if (!hitB) return v;
+        v += 0.5;
+      }
+      return v;
+    };
     const as = parse(e.sp), at = parse(e.tp);
     let S = onSide(s, as), E = onSide(t, at);
     const vS = as.side === 'b' || as.side === 't', vE = at.side === 'b' || at.side === 't';
@@ -207,16 +370,16 @@ class Diagram {
     let via = [];
     if (as.side === at.side) {
       const out = o.out === undefined ? 1.5 : o.out;
-      if (vS) { const y = as.side === 'b' ? Math.max(S[1], E[1]) + out : Math.min(S[1], E[1]) - out; via = [[S[0], y], [E[0], y]]; }
-      else { const x = as.side === 'r' ? Math.max(S[0], E[0]) + out : Math.min(S[0], E[0]) - out; via = [[x, S[1]], [x, E[1]]]; }
+      if (vS) { const y = off(1, as.side === 'b' ? Math.max(S[1], E[1]) + out : Math.min(S[1], E[1]) - out, S[0], E[0]); via = [[S[0], y], [E[0], y]]; }
+      else { const x = off(0, as.side === 'r' ? Math.max(S[0], E[0]) + out : Math.min(S[0], E[0]) - out, S[1], E[1]); via = [[x, S[1]], [x, E[1]]]; }
     } else if (vS && vE) {
       const lo = Math.max(s.abs[0], t.abs[0]) + 0.3, hi = Math.min(s.abs[0] + s.abs[2], t.abs[0] + t.abs[2]) - 0.3;
-      if (lo <= hi && o.mid === undefined) { const x = Math.min(hi, Math.max(lo, S[0])); S = [x, S[1]]; E = [x, E[1]]; }
-      else { const my = S[1] + (o.mid === undefined ? 0.5 : o.mid) * (E[1] - S[1]); via = [[S[0], my], [E[0], my]]; }
+      if (lo <= hi && o.mid === undefined) { const x = !as.fixed && S[0] >= lo && S[0] <= hi ? S[0] : !at.fixed && E[0] >= lo && E[0] <= hi ? E[0] : Math.min(hi, Math.max(lo, S[0])); S = [x, S[1]]; E = [x, E[1]]; }
+      else { const my = off(1, S[1] + (o.mid === undefined ? 0.5 : o.mid) * (E[1] - S[1]), S[0], E[0]); via = [[S[0], my], [E[0], my]]; }
     } else if (!vS && !vE) {
       const lo = Math.max(s.abs[1], t.abs[1]) + 0.3, hi = Math.min(s.abs[1] + s.abs[3], t.abs[1] + t.abs[3]) - 0.3;
-      if (lo <= hi && o.mid === undefined) { const y = Math.min(hi, Math.max(lo, S[1])); S = [S[0], y]; E = [E[0], y]; }
-      else { const mx = S[0] + (o.mid === undefined ? 0.5 : o.mid) * (E[0] - S[0]); via = [[mx, S[1]], [mx, E[1]]]; }
+      if (lo <= hi && o.mid === undefined) { const y = !as.fixed && S[1] >= lo && S[1] <= hi ? S[1] : !at.fixed && E[1] >= lo && E[1] <= hi ? E[1] : Math.min(hi, Math.max(lo, S[1])); S = [S[0], y]; E = [E[0], y]; }
+      else { const mx = off(0, S[0] + (o.mid === undefined ? 0.5 : o.mid) * (E[0] - S[0]), S[1], E[1]); via = [[mx, S[1]], [mx, E[1]]]; }
     } else via = [vS ? [S[0], E[1]] : [E[0], S[1]]];
     e.pts = [S, ...via, E];
   }
@@ -245,7 +408,7 @@ class Diagram {
     if (!this.legendLines.length && hasAssumed) cells.push({ kind: 'line', dash: '', text: 'Direct connection' });
     if (hasAssumed) cells.push({ kind: 'line', dash: DOT, text: 'Dotted line: assumed, not verified' });
     if (all.some((n) => n.isCont && n.kind === 'platform') && all.some((n) => n.isRes || (n.isCont && n.kind === 'object'))) {
-      cells.push({ kind: 'cat', dash: DOT, a: ALPHA.platform, text: 'Platform' }, { kind: 'cat', dash: '', a: ALPHA.object, text: 'Object' });
+      cells.push({ kind: 'cat', dash: DOT, a: ALPHA.platform, text: this.names.platform }, { kind: 'cat', dash: '', a: ALPHA.object, text: this.names.object });
     }
     const W = Math.max(maxX - minX, 17), cw = 7;
     const cols = Math.max(1, Math.floor((W - 1) / cw));
@@ -254,6 +417,7 @@ class Diagram {
     this.nodes.legend = lg;
     this.cell('Legend', 'rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;fillOpacity=0;strokeColor=#9E9E9E;strokeWidth=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontStyle=1;fontSize=12;container=1;collapsible=0;arcSize=4;', 1, this.rel(lg));
     lg.id = 'c' + this.n;
+    this.cell(esc(`<font style="font-size:11px;color:${GREY}">Last updated ${this.updated}</font>`), 'text;html=1;align=right;verticalAlign=middle;', lg.id, [(W - 9) * U, 0.1 * U, 8.5 * U, U]);
     cells.forEach((c, i) => {
       const x0 = 0.5 * U + (i % cols) * cw * U, y0 = 1.25 * U + Math.floor(i / cols) * U;
       if (c.kind === 'line') {
@@ -268,7 +432,7 @@ class Diagram {
     this.out = [];
     const ordered = Object.values(this.nodes).filter((n) => n.abs && n.name !== 'legend').sort((a, b) => a.depth - b.depth);
     ordered.filter((n) => n.isCont).forEach((n) => {
-      n.id = this.cell(esc(n.label), `rounded=1;whiteSpace=wrap;html=1;fillColor=${n.color};fillOpacity=${ALPHA[n.kind]};strokeColor=${n.color};strokeWidth=2;${n.kind === 'platform' ? DOT : ''}verticalAlign=top;align=${n.align};spacingLeft=8;spacingRight=8;spacingTop=4;fontStyle=1;fontSize=13;fontColor=${n.color};container=1;collapsible=0;arcSize=3;`, n.parent.id || 1, this.rel(n));
+      n.id = this.cell(esc(titleLines(n.label, n.abs[2]).join('<br>')), `rounded=1;whiteSpace=wrap;html=1;fillColor=${n.color};fillOpacity=${ALPHA[n.kind]};strokeColor=${n.color};strokeWidth=2;${n.kind === 'platform' ? DOT : ''}verticalAlign=top;align=${n.align};spacingLeft=8;spacingRight=8;spacingTop=4;fontStyle=1;fontSize=13;fontColor=${n.color};container=1;collapsible=0;arcSize=3;`, n.parent.id || 1, this.rel(n));
     });
     ordered.filter((n) => n.isRes).forEach((n) => {
       const t = TYPES[n.type], col = t.actor ? t.c : this.colorOf(n);
@@ -291,9 +455,9 @@ class Diagram {
       const lx = this.labelX(e, lines, straightH, straightV);
       let off = '';
       if (label && straightH) off = '<mxPoint x="0" y="-20" as="offset"/>';
-      else if (label && straightV) off = `<mxPoint x="${(e.lside || 1) * Math.round(this.textPx(lines, e.r) / 2 + 10)}" y="0" as="offset"/>`;
+      else if (label && straightV) off = `<mxPoint x="${(e.lside || 1) * Math.round(this.textPx(lines) / 2 + 10)}" y="0" as="offset"/>`;
       const pts = inner.map((p) => `<mxPoint x="${Math.round(p[0] * U)}" y="${Math.round(p[1] * U)}"/>`).join('');
-      this.out.push(`<mxCell id="c${++this.n}" value="${label ? esc(lines.join('<br>') + tag(e.r)) : ''}" style="${style}" edge="1" parent="1" source="${s.id}" target="${t.id}"><mxGeometry${lx ? ` x="${lx}"` : ''} relative="1" as="geometry">${pts ? `<Array as="points">${pts}</Array>` : ''}${off}</mxGeometry></mxCell>`);
+      this.out.push(`<mxCell id="c${++this.n}" value="${label ? esc(lines.join('<br>')) : ''}" style="${style}" edge="1" parent="1" source="${s.id}" target="${t.id}"><mxGeometry${lx ? ` x="${lx}"` : ''} relative="1" as="geometry">${pts ? `<Array as="points">${pts}</Array>` : ''}${off}</mxGeometry></mxCell>`);
     });
     this.out.push(`<mxCell id="c${++this.n}" value="${esc(title)}" style="text;html=1;fontSize=18;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1"><mxGeometry x="${U}" y="0" width="${20 * U}" height="${U}" as="geometry"/></mxCell>`);
   }
@@ -301,21 +465,21 @@ class Diagram {
   // Text areas that no arrow label may touch: container titles.
   titleRects() {
     return Object.values(this.nodes).filter((n) => n.abs && n.isCont).map((n) => {
-      const w = (n.label.length * 8 + 16) / U;
-      const r = [n.abs[0] + (n.align === 'left' ? 0.2 : n.align === 'right' ? n.abs[2] - w - 0.2 : (n.abs[2] - w) / 2), n.abs[1] + 0.05, w, 0.9];
+      const tl = titleLines(n.label, n.abs[2]), w = (Math.max(...tl.map((l) => l.length)) * 8 + 16) / U;
+      const r = [n.abs[0] + (n.align === 'left' ? 0.2 : n.align === 'right' ? n.abs[2] - w - 0.2 : (n.abs[2] - w) / 2), n.abs[1] + 0.05, w, tl.length * 0.8 + 0.1];
       r.n = n;
       return r;
     });
   }
-  // Width in px of the label text, including the source tag line under it.
-  textPx(lines, o) { const tagLen = o && o.src ? `${SRC[o.src] || o.src} ${o.date || ''}`.length : 0; return Math.max(...lines.map((l) => l.length * 6), tagLen * 4.8); }
+  // Width in px of the label text.
+  textPx(lines) { return Math.max(...lines.map((l) => l.length * 6)); }
   // Slide the label of a straight arrow along it until it is clear of container borders and boxes.
   labelX(e, lines, h, v) {
     if (e.o.lx !== undefined) return e.o.lx;
     if (!lines.length) return 0;
     const [S, E] = [e.pts[0], e.pts[1]];
     const L = Math.hypot(E[0] - S[0], E[1] - S[1]);
-    const lw = (this.textPx(lines, e.r) + 10) / U, lh = (lines.length * 14 + 23) / U;
+    const lw = (this.textPx(lines) + 10) / U, lh = (lines.length * 14 + 12) / U;
     const blocks = [];
     Object.values(this.nodes).filter((n) => n.abs && n.isCont).forEach((n) => {
       const [x, y, w, hh] = n.abs;
@@ -342,7 +506,7 @@ class Diagram {
       return 0;
     }
     // A vertical arrow carries its label on the right first, then on the left.
-    for (const side of v ? [1, -1] : [1]) for (const x of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6]) {
+    for (const side of v ? [1, -1] : [1]) for (const x of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8]) {
       const c = [(S[0] + E[0]) / 2 + (E[0] - S[0]) * x / 2, (S[1] + E[1]) / 2 + (E[1] - S[1]) * x / 2];
       const r = v ? [side > 0 ? c[0] + 0.3 : c[0] - 0.3 - lw, c[1] - lh / 2, lw, lh] : [c[0] - lw / 2, c[1] - 0.5 - lh, lw, lh];
       if (clear(r)) { e.lrect = r; e.lside = side; return x; }
@@ -368,24 +532,22 @@ class Diagram {
       const [ax, ay, aw, ah] = a.abs, [bx, by, bw, bh] = b.abs;
       if (ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah) this.warn.push(`${a.name} overlaps ${b.name}`);
     }));
+    // children stay inside their container with its padding
+    [...res, ...conts].forEach((n) => {
+      const p = n.parent;
+      if (!p || !p.isCont || !p.abs) return;
+      const [x, y, w, h] = n.abs, [px, py, pw, ph] = p.abs, e = 0.01;
+      if (x < px + PAD - e || x + w > px + pw - PAD + e || y < py + TITLE - e || y + h > py + ph - PAD + e) this.warn.push(`${n.name} is not inside ${p.name} with its padding`);
+    });
     // boxes that touch
     res.forEach((p, i) => res.slice(i + 1).forEach((q) => {
       if (p.parent !== q.parent) return;
       const gx = Math.max(p.abs[0] - (q.abs[0] + q.abs[2]), q.abs[0] - (p.abs[0] + p.abs[2])), gy = Math.max(p.abs[1] - (q.abs[1] + q.abs[3]), q.abs[1] - (p.abs[1] + p.abs[3]));
       if (Math.max(gx, gy) < 0.5 && Math.max(gx, gy) >= 0) this.warn.push(`${p.name} and ${q.name} touch (gap ${Math.max(gx, gy)})`);
     }));
-    // equal gaps within a row of boxes
-    const rows = {};
-    res.forEach((n) => (rows[n.parent.name + '@' + n.abs[1]] = rows[n.parent.name + '@' + n.abs[1]] || []).push(n));
-    Object.entries(rows).forEach(([k, list]) => {
-      if (list.length < 3) return;
-      list.sort((a, b) => a.abs[0] - b.abs[0]);
-      const gaps = list.slice(1).map((n, i) => n.abs[0] - (list[i].abs[0] + list[i].abs[2]));
-      if (new Set(gaps).size > 1) this.warn.push(`row ${k}: gaps ${gaps.join(', ')} are not equal`);
-    });
     // text
     res.forEach((n) => {
-      const high = n.nl * 15 + (n.src ? 11 : 0) + 12;
+      const high = n.nl * 15 + (n.src === 'assumed' ? 11 : 0) + 12;
       if (high > n.abs[3] * U) this.warn.push(`${n.name}: text about ${high} px high, box has ${n.abs[3] * U} px`);
     });
     // sources
@@ -403,11 +565,16 @@ class Diagram {
         res.filter((n) => n.name !== e.r.from && n.name !== e.r.to).forEach((n) => {
           if (hitsRect(p, q, n.abs)) this.warn.push(`arrow ${e.id} crosses box ${n.name}`);
         });
-        this.edges.slice(i + 1).forEach((f) => {
+        this.edges.slice(i + 1).filter((f) => f.r.from !== e.r.from && f.r.to !== e.r.to).forEach((f) => {
           for (let m = 0; m < f.pts.length - 1; m++) if (cross(p, q, f.pts[m], f.pts[m + 1])) crossings.push(`${e.id} x ${f.id}`);
         });
       }
     });
+    this.edges.forEach((e) => [[e.r.from, e.pts[0]], [e.r.to, e.pts[e.pts.length - 1]]].forEach(([nm, p]) => {
+      const [x, y, w, h] = this.nodes[nm].abs;
+      const on = (Math.abs(p[0] - x) < 0.05 || Math.abs(p[0] - x - w) < 0.05) && p[1] >= y - 0.05 && p[1] <= y + h + 0.05 || (Math.abs(p[1] - y) < 0.05 || Math.abs(p[1] - y - h) < 0.05) && p[0] >= x - 0.05 && p[0] <= x + w + 0.05;
+      if (!on) this.warn.push(`arrow ${e.id} does not end on the border of ${nm}`);
+    }));
     const lab = this.edges.filter((e) => e.lrect);
     const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
     lab.forEach((e, i) => {

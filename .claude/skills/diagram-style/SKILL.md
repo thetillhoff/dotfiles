@@ -13,7 +13,7 @@ Apply these rules to every diagram. Check them against the exported PNG, not aga
 - Every box has a name, a one-line role and, where it applies, its technology.
 - Every arrow has a label with its intent and, where one exists, its protocol: "Reads events via gRPC", never "uses". One arrow is one direction.
 - Never put an item in the legend that the diagram does not show. The generator drops legend entries without a match.
-- The legend covers only what a reader cannot read from a name: the category of a box (platform or object), and line types. It does not list colours or icons. Explain acronyms in the legend.
+- The legend covers only what a reader cannot read from a name: the category of a box, named by what fits the diagram (Service, VM, System), line types, and the date of the last update. It does not list colours, icons or sources. Explain acronyms in the legend.
 - Split by level of detail (context, containers, components) when one diagram gets too dense. The generator prints the element count of each diagram. No limit is set yet.
 
 ## View types
@@ -32,22 +32,22 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 - Keep the facts in one model: elements (name, detail, type) and relations (from, to, label, line type). A view only places them, so no fact exists twice.
 - Tag every element and relation with a source and a date: `live` (checked in the running system), `doc` (from a document), `assumed` (a guess, or two sources disagree). The date is the day of the check or of the reading, in yyyy-mm-dd.
 - Check each fact against a live source where one exists. The project `AGENTS.md` says how. A fact that the live source contradicts becomes `assumed`. A relation is no surer than its weakest end.
-- Show the tag in small grey italic text under the label, as words: "verified live on 2026-12-09", "from docs on 2026-12-09", "assumed on 2026-12-09". The legend does not explain it. Draw `assumed` arrows dotted. An `assumed` box shows only the tag, because a dotted border means platform.
+- Show the word "assumed" in small grey italic text in an `assumed` box, and draw `assumed` arrows dotted. Source and date stay in the model and do not appear on the diagram. The legend shows the date of the last update.
 
 ## Layout
 
 - Flow left to right (UI left, logic middle, data right) or top to bottom. Choose the direction that fits the page.
-- Rightsize boxes: as large as the text needs plus padding, no larger. Long text wraps. Boxes of one type have one size, set by the longest text of that type. White space belongs between groups, not inside boxes.
-- A container hugs its children with one unit of padding on the left, right and bottom, also when it sits in another container. The title band is extra space on top.
-- Boxes on one level (one row in a vertical flow) have the same gap between them. Different levels can use different gaps. Space inside a group is smaller than space between groups.
-- Align edges. A box that is off by half a unit reads as an error.
-- Arrows cross no other arrow and no box. A horizontal arrow has room for its label plus 2 units. No text overlaps other text: an arrow label never touches a container title, another label, a container border or a box.
+- All boxes of one diagram have one size, set by the longest text. Long text wraps.
+- Boxes sit on a grid. Positions that are close share a column or a row. Gaps are whole units and equal inside one container. Space inside a group is smaller than space between groups. A container has equal padding on the left, right and bottom. Siblings that need to line up with a neighbour container use `skip` (empty rows above).
+- A gap that holds an arrow label has room for the label plus 2 units.
+- An arrow takes the route with the fewest corners. It attaches at the centre of a side, and it is straight when the boxes line up. Arrows on one side spread evenly. Incoming and outgoing arrows use different sides, unless that adds corners. Arrows from one source, or into one target, may share a run, like a bus.
+- No line lies on a container border. Arrows cross no other arrow and no box. No text overlaps other text: an arrow label never touches a container title, another label, a container border, a box or another arrow.
 - Arrows from one source with the same label share one label.
-- Draw the legend as a labeled container below the content, one short horizontal sample per line type, the label right of the sample.
+- Draw the legend as a labeled container below the content, one short horizontal sample per line type and per category, the label right of the sample.
 
 ## Containers
 
-- A thing that holds resources is a container: a cloud, a project, a cluster. Draw it as a labeled box with its resources inside. An arrow ends at a resource, not at the container box.
+- A thing that holds resources is a container: a cloud, a project, a cluster. Draw it as a labeled box with its resources inside. Every arrow starts and ends on the border of a box or a container. An arrow from a container stands for all of its parts: use it only when every part does it, and say so in the label.
 - Two categories of box. The category is the only visual differentiator, and the only one in the legend:
   - Platform (cloud, account, project, region): dotted border, light fill (alpha).
   - Object (VM, cluster, load balancer, service): solid border, stronger fill (alpha).
@@ -63,11 +63,11 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 
 ## Generate the XML
 
-- `scripts/gen.js`: `new Diagram(model, {sx, sy})`, `cont` for containers, `show(key, [cx, cy], parent)` for a model element, `link(id, 'b', 't')` for a model relation, `legend([...])`, `write(file, title)`.
-- A script gives rough centres. `write` sizes the boxes, fits the containers, routes the arrows and draws the legend. `sx` and `sy` scale the centres of one diagram.
-- An arrow attaches by side (`t`, `b`, `l`, `r`), with an optional position (`b:0.25`). `mid` (0 to 1) sets where a three-segment route turns. `out` (units) sets how far a U-route leaves.
-- `write` checks: same size per type, overlaps, equal gaps in a row, text height, source and date on every box and arrow, arrow crossings, arrows through boxes, boxes that touch, a label on a border, a title, a box or another arrow, arrows through a container title, colour contrast.
-- `write` fixes by itself: a container title with no set alignment moves aside, or the container grows to the right, when an arrow runs through the title. A label slides along its arrow (vertical arrows: also to the left side) to clear other lines. Source tags count in the label width.
+- `scripts/gen.js`: `new Diagram(model, { sx, sy, auto: true })`, `cont(name, label, color, rect, parent, align, kind, skip)` for containers, `show(key, [cx, cy], parent)` for a model element, `link(id)` for a model relation, `legend(lineItems, { object: 'Service' })`, `write(file, title)`.
+- A script gives rough centres. `write` sizes the boxes, places them on the grid, fits the containers, routes the arrows and draws the legend. `sx` and `sy` scale the centres of one diagram.
+- In `auto` mode `write` picks the sides and the routes. Without it, name the sides: `link(id, 'b', 't')`, a position `b:0.25`, `mid` for the turn of a route and `out` for a U-route.
+- `write` checks: children inside their container, overlaps, touching boxes, text height, a source and a date in the model, arrow crossings, arrows through boxes, arrows that do not end on a border, a label on a border, a title, a box or another arrow, arrows through a container title, colour contrast.
+- `write` fixes by itself: a container title moves aside, breaks into two lines, or the container grows to the right, when an arrow runs through it. A label slides along its arrow to clear other lines.
 - Never guess `mxgraph.*` shape names. Look them up with `find-shapes.js` of the drawio skill.
 
 ## Review loop
@@ -80,8 +80,15 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 - Prefer a check in `gen.js` that measures the defect over a rule in prose.
 - Fix the diagram and the skill. Never fix only the diagram.
 
+## When you change something
+
+- After each change of a box, a container, a size or a position, check what is connected (arrows in and out) and what is contained or contains (children and parents). Look at their placing after the change: arrow ends, padding, gaps, neighbours.
+- Run `write` again and read every warning, also the ones for elements next to the one you changed. The generator measures arrow ends on borders, containment, overlaps and gaps.
+- Look at the PNG of every diagram that uses the changed element.
+
 ## Publish on Confluence
 
+- A diagram that goes to Confluence or Notion needs no copy on disk. Write the `.drawio` and the PNG to the scratchpad, upload, then delete them. The uploaded PNG holds the draw.io XML. Keep only the sources (model and view scripts) in the project. Keep a file on disk only when the user asks.
 - Export with the draw.io desktop CLI: `draw.io -x -f png -e -b 10 -s 1.5 -o <name>.drawio.png <name>.drawio`. The `-e` flag embeds the XML, so the PNG stays editable in draw.io.
 - Upload only the PNG as a page attachment: `createConfluenceAttachment` returns a `curl` command, run it. One token can upload several files. A file with the same name becomes a new version. Do not upload the `.drawio` file, because the PNG holds it.
 - Never put a diagram in a collapsible section (expand macro): Confluence search and Ctrl+F skip its text. Use a headline, one sentence, the diagram, then the next headline.
