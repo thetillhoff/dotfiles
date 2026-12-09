@@ -3,8 +3,9 @@
 	# No global email on purpose: identity comes from the includeIf files below.
 	# useConfigOnly makes git ERROR on unset email instead of guessing user@host.
 	useConfigOnly = true
+	signingkey = ~/.ssh/id_ed25519.pub
 [commit]
-	gpgsign = false
+	gpgsign = true
 [init]
 	defaultBranch = main
 	templateDir = ~/.git-template
