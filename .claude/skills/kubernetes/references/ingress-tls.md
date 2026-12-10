@@ -18,6 +18,13 @@ curl -sSI https://<host>/
 curl -sSI --resolve <host>:443:<node-ip> https://<host>/
 ```
 
+## The client address behind a Cilium gateway (host network)
+
+- Envoy appends the address that connected to it as the last `X-Forwarded-For` entry and sets `X-Envoy-External-Address` to it. Entries before it are what the caller sent.
+- Behind Cloudflare that last entry is a Cloudflare edge. The node also answers a direct request, so an app that trusts `CF-Connecting-IP` must refuse a sender outside Cloudflare's ranges. Health probes of the kubelet carry no such header.
+- A request through Cloudflare that carries its own `CF-Connecting-IP` header gets `403 error code: 1000` from Cloudflare, so a forged value reaches the origin only on a direct request. A forged `X-Forwarded-For` passes Cloudflare, which is why only the last entry counts.
+- Measure it: send one request through the proxy and one with `--resolve <host>:443:<node-ip>`, each with a unique path and a forged header, and read the L7 flow in the Hubble export (the stdout of the cilium-agent pods).
+
 ## external-dns deletes records when an annotation changes meaning
 
 With `policy: sync` and a TXT registry, external-dns deletes every record it no longer sees. A chart bump can change what it reads. Chart 1.15 to 1.23 moved the default annotation prefix from `external-dns.alpha.kubernetes.io/` to `external-dns.kubernetes.io/`. Read the changelog before a bump. Compare `dig` of the managed names before and after.

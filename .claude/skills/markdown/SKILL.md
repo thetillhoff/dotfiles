@@ -29,6 +29,7 @@ npx markdownlint-cli --disable MD013 --ignore node_modules -- <file.md>
 ```
 
 - `--ignore node_modules` matches only a top-level directory. Keep a `.markdownlintignore` at the repo root with `node_modules/`, `dist/`, generated and scratch markdown (`results/`, `docs/superpowers/`). The whole repo must lint with exit 0.
+- To lint a file of another repo, `cd` into that repo and pass a path inside it. A `../` path fails with "path should be a `path.relative()`d string".
 - MD049/MD050 take the emphasis style from the first emphasis in the file, so one new `*word*` can fail every old `_word_`. Match the style of the file.
 - **`--fix` replaces tabs in fenced code blocks** (MD010), without a warning. In a repo whose markdown quotes Go, Makefiles or Taskfiles, add `.markdownlint.json`:
 

@@ -11,3 +11,4 @@ The user must not build the file from scratch. Prepare it fully, then give one c
 - Give exactly one command with the real path, for the user to run with `!`: `sops edit <file>`. Add nothing else. The user then commits and merges.
 - Before you hand it over, check that the `.sops.yaml` `path_regex` matches the file, and that the `Kustomization` that applies it has `decryption` set.
 - Never run `sops decrypt` or read a secret value yourself. The classifier blocks it, and you do not need it.
+- A random value that no person needs (a hash key, a cookie key) is not a hand-over: write it into the manifest with `"$(openssl rand -hex 32)"` in the same command, never print it, then encrypt.

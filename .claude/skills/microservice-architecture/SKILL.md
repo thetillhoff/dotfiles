@@ -129,6 +129,7 @@ The backend (the service that owns the data) issues, checks and revokes credenti
 
 - Do not let the frontend send a trusted "user id" header. Anyone who reaches the backend can forge it.
 - A network boundary (VPN, tailnet, private subnet) is a second layer. It never replaces the check in the backend.
+- A service behind an upstream proxy accepts requests only from that upstream, or a caller forges every header that the upstream sets (client address, country). How to check it: `references/auth.md`, "Authorization".
 - Every client uses the same endpoints and tokens: the web frontend, a mobile app, a script. A client differs only in where it stores the token.
 
 Read [references/auth.md](references/auth.md) before you design login, passkeys, sessions, invites, account states or roles.

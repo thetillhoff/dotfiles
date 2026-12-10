@@ -61,6 +61,17 @@ docker run --rm --init --ipc=host --userns=keep-id --network host -v "$DIR:/work
 
 Put the specs and `playwright.config.mjs` in a read-only mounted directory. In the container, copy them to a writable one, run `npm i @playwright/test@1.63.0 --no-save --silent && npx playwright test`, and set `outputDir` to a mounted writable path. Start the app under test from a bash script on the host (not inline in a Taskfile, see global CLAUDE.md), on a port that a developer's own server does not use.
 
+## Passkeys (WebAuthn) in a test
+
+Use a virtual authenticator through the DevTools protocol: `cdp = await context.newCDPSession(page)`, `WebAuthn.enable`, then `WebAuthn.addVirtualAuthenticator` with `{ protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true }`. Register and log in with the real page code, no mocks.
+
+- The authenticator belongs to one tab. A closed tab takes it along, and a login in the next tab hangs with no error. Before `page.close()`, read the keys with `WebAuthn.getCredentials`. In the new tab, add an authenticator and put the keys back with `WebAuthn.addCredential`.
+- A copied key keeps its old signature counter. A server with clone detection then refuses it ("passkey was not accepted"). Copy the current counter back before you use the original again.
+- A page with a strict content security policy blocks the inline script of axe-core. Create the context with `bypassCSP: true` for the measurement only.
+- A test that simulates a crash must close the tab (`page.close({ runBeforeUnload: false })`). Going offline and back online lets the app send the change again, so the state to test is gone.
+- Wait for a response (`page.waitForResponse`), not for a DOM state that is already true, before you read what the server stored.
+- A test that changes content needs a fresh data directory for each run, and a fresh invite.
+
 ## Playwright MCP (`mcp__playwright__browser_*`)
 
 A user-scope MCP server named `playwright` runs `mcr.microsoft.com/playwright/mcp`.

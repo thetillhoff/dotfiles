@@ -82,6 +82,7 @@ When the count is large, say roughly how many topics there are before starting t
 
 **Per topic, in one reply:**
 
+- Before you present a finding, read the code it names. A finding from an earlier review can be stale, and a decision on a stale premise is wasted.
 - Name the topic + its single-sentence description.
 - List the blocking questions for THIS topic. **As many as the topic genuinely has - could be one, could be six, could be zero if the topic is already tight enough to promote.** Never inflate the count to look thorough.
 - For each question: candidate answers as sub-bullets with one-line trade-offs, plus a Recommendation when a clear default exists. **Two answers is the minimum; the maximum is however many real distinct options exist.** Don't manufacture a third or fourth to fill space.

@@ -74,6 +74,13 @@ Without `s3:ListBucket` on the bucket, `GetObject` of a missing key answers 403 
 - `aws logs tail` has no `--until`. For a time window use `filter-log-events` with `--start-time $(date -d <ISO time> +%s)000` and `--end-time`. In a command for the user, set `export AWS_PAGER=` first, or the pager hides the output.
 - An API Gateway 5xx alarm with `Errors` and `Throttles` at 0 on the function means the function itself answered 5xx (a deliberate 503 such as maintenance mode) or API Gateway rejected the response. The built-in `5xx` metric has no path and no status split: turn on the access log of the stage.
 
+## One-time timers with EventBridge Scheduler
+
+- An `at(...)` schedule with `ActionAfterCompletion: DELETE` replaces a frequent sweep: one schedule per item and due time.
+- Give each due time its own schedule name (for example `<kind>-<id>.<epochSecond>`), create only, and treat `ConflictException` as "exists". A check that updates its own running schedule can lose the update to the delete after completion. Make each check idempotent: it reads the state, so an early or second timer does no harm.
+- `at()` takes whole seconds. Round the due time up, or the timer fires up to 1 s early. A past time is invalid: move it to now plus a margin.
+- A function that the timers invoke needs a fixed `name`, with its ARN built from account and region: a function cannot hold its own ARN. Pulumi then cannot replace it create-before-delete (name conflict).
+
 ## CloudFront Functions are not Node
 
 They run on `cloudfront-js-2.0`. A Node test does not prove that the code compiles there: the runtime rejects `catch {}` without a binding.

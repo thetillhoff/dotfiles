@@ -95,4 +95,5 @@ git -C <path> <cmd>
 
 - **`docker exec` and `kubectl exec` need `-i` for a heredoc**, as `docker run` does. Without it the command reads EOF and exits 0 with no output.
 - **Mount directories, not single files.** A single file is harder to relabel, and a script mostly needs its siblings.
+- **`go test` caches a passing result, also for a test that writes files.** The key holds the values of the environment variables that the test reads, so a repeated run with the same values prints `(cached)` and does nothing. Add `-count=1` to a test that seeds data or has other effects. A pure-Go WebP encoder (`gen2brain/webp`) uses a system `libwebp` when it finds one: build and test with `-tags nodynamic` so the host and the distroless image run the same code.
 - **`/home` is a symlink to `/var/home` on Bazzite.** A tool that refuses symlinks in a path fails. Give it the real path. Example: `SWC_NATIVE_BINDING_CACHE=/var/home/$USER/.cache/swc` for `@swc/core` in `npx jest`.

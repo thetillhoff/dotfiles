@@ -188,6 +188,23 @@ absence of feedback reads as "broken".
 
 - **Immediate acknowledgment** (<~50 ms for the visible reaction). Loading
   spinners for waits, hover/pressed states, success toasts.
+- **An editing UI saves each change at once and shows the result where the
+  change was made.** No save button to forget. A change that did not reach the
+  server gets a visible mark with words ("noch nicht gespeichert"), never colour
+  alone, and a copy in `localStorage` that is written while the user types, so a
+  crash loses nothing. After a failure, offer to restore it on the next visit,
+  and say when the page changed in the meantime. A login that ended asks for the
+  login on the same page and repeats the call: no reload, no lost input.
+- **A delete goes to a trash with an undo toast, not behind a "really?" dialog.**
+  The exception is a delete that takes more than one item: the dialog lists every
+  item (as links) and the button states the count ("8 Seiten löschen"). A new
+  item starts hidden, so a half-built page is never public.
+- **A pick that destroys the other option takes two steps: select, then confirm.**
+  Example: old picture and new picture side by side, a click selects one, a
+  confirm button applies. One click must not delete something for good.
+- **A setting that has one value per screen size shows all values in one panel
+  with a preview per size, side by side,** each with a default. Two panels for
+  one setting means that one of them gets forgotten.
 - **A state rule sets its colours as a pair, and wins over every other state.**
   Two rules that set the same property compete by specificity, then by source
   order, not by what you meant. A hover or focus rule that sets only the

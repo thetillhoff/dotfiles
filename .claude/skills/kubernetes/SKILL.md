@@ -86,8 +86,11 @@ kubectl wait --for=condition=complete job/<name> -n <ns> --context=<ctx> --timeo
 ```
 
 `kubectl wait --for=condition=complete` handles the condition aliasing; a hand-rolled poll must check
-both condition types. (Jobs with `ttlSecondsAfterFinished` also vanish shortly after finishing —
-capture logs promptly.)
+both condition types.
+
+A finished Job can vanish with its logs: `ttlSecondsAfterFinished`, or a history limit of the CronJob.
+A manual Job (`create job --from=cronjob/...`) counts too, so with `successfulJobsHistoryLimit: 0` it
+is deleted at once. Read the logs while it runs, or from the log store.
 
 ## Verify-pod / debug-pod in a PodSecurity-restricted namespace
 
@@ -154,6 +157,8 @@ To watch a push roll out, wait until every Kustomization is `Ready` at the new c
 ```bash
 kubectl get kustomizations -n flux-system --context=<ctx> -o json | jq -r '.items[] | "\(.metadata.name) \(.status.lastAppliedRevision | split(":")[-1][0:8]) \(.status.conditions[] | select(.type=="Ready") | .status)"'
 ```
+
+With `wait: true`, a health check that met a stalled Deployment (a Secret that did not exist yet) can show `Ready=False ... failed early` for the whole timeout although the pod runs by now. Wait for the timeout before you debug; `flux reconcile` gives up after 5 minutes before that.
 
 A source that failed backs off exponentially (about 1, 2, 3, 6, 13 minutes). After the cause is gone, it recovers at its next retry; forcing a reconcile is a write.
 

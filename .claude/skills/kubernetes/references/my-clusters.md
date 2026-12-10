@@ -11,13 +11,15 @@ kubeconfig lives in the infra repo.
 | | Value |
 |---|---|
 | Context | `admin@hydra` |
-| Kubeconfig | `~/code/thetillhoff/infra/pulumi/kubeconfig` |
-| App manifests | `~/code/thetillhoff/infra/kubernetes/apps/hydra/<app>/` (GitOps via Flux) |
+| Kubeconfig | `~/code/infra/pulumi/kubeconfig` |
+| App manifests | `~/code/infra/kubernetes/apps/hydra/<app>/` (GitOps via Flux) |
 
 ```bash
-export KUBECONFIG=~/code/thetillhoff/infra/pulumi/kubeconfig   # hydra only
+export KUBECONFIG=~/code/infra/pulumi/kubeconfig   # hydra only
 kubectl get pods -n <ns> --context=admin@hydra
 kubectl logs deploy/<app> -n <ns> --context=admin@hydra --tail=100
+# Log history from Loki (read-only, no port-forward); query must be URL-encoded
+kubectl get --raw "/api/v1/namespaces/monitoring/services/loki:3100/proxy/loki/api/v1/query_range?query=<q>&start=<ns-epoch>&limit=3000" --context=admin@hydra
 ```
 
 Apps deploy via Flux from the infra repo — don't `kubectl apply` declarative resources to

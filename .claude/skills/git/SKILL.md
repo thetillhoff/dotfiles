@@ -449,6 +449,9 @@ Present: review comments first, then general comments, then CI status. Summarize
 
 ## Commit Hazards
 
+- **Local `main` can hold unpushed commits of another session.** Run `git log origin/main..main` before a push. To publish only your work, push your branch to the remote branch (`git push origin <branch>:main`), then say what stays unpushed.
+- **`git worktree remove --force` fails with `Permission denied`** when the worktree holds a Go module cache (a CI script that caches in `.cache/`): the module files are read-only. Run `chmod -R u+w <worktree>/.cache` first.
+
 - **A commit message with backticks:** never pass it with `git commit -m "..."`, because the shell runs the contents. Use a quoted heredoc, also for `--amend`:
 
   ```sh

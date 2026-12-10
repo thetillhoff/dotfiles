@@ -131,6 +131,7 @@ answer and writing confident copy around it.
 
 A mix like `/send`, `/pay` and `/danke` shows that nobody decided.
 
-- **One language for the slugs of a site.** Sibling routes share it. A page with its own text per language gets a path per language (`/en/...`), for every such page. An app step that reads the same in both languages (`/send`, `/thanks`) has one neutral slug.
+- **Fixed routes are English, whatever the language of the text.** The function of the site (`/login`, `/invite`, `/imprint`, `/privacy`, `/edit/users`) never gets a German or other local word, also when the page title and all text are German.
+- **A slug that comes from content is not translated.** A page or category title that an editor entered gives the slug as entered (`/4-ringe`). If the content exists in several languages, take the English text for the slug. A page with its own text per language still gets a language prefix (`/de/...`) and the same English slug after it.
 - **One URL per page, named like its key.** Route `thanks` has page key `thanks` and path `/thanks`. A second slug for the same page is an alias: delete it, an old link gives 404.
 - **Rename in one change.** The code, the return and redirect URLs that a third party holds (a payment provider), the tests and the docs all use the same slug. The grep for the old slug must find nothing.
