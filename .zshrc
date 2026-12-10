@@ -1,3 +1,6 @@
+# Konsole and VS Code on Linux start non-login shells, which skip .zprofile.
+[[ -o login ]] || source "$HOME/.zprofile"
+
 # Path to your Oh My Zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
 
