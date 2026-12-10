@@ -187,7 +187,8 @@ const fail = (msg) => report.failures.push(msg);
 for (const scheme of schemes) {
   for (const url of urls) {
     // One context per URL, so a page that navigates away cannot take the next one down.
-    const context = await browser.newContext({ colorScheme: scheme, reducedMotion: 'reduce', ...(locale && { locale }), ...(storageState && { storageState }) });
+    // bypassCSP: axe-core is injected as an inline script, which a strict content security policy blocks.
+    const context = await browser.newContext({ colorScheme: scheme, reducedMotion: 'reduce', bypassCSP: true, ...(locale && { locale }), ...(storageState && { storageState }) });
     const page = await context.newPage();
     const consoleErrors = [];
     page.on('pageerror', (e) => consoleErrors.push(String(e)));
