@@ -114,7 +114,7 @@ Every comment is another thing to update. A stale one is worse than none.
 - **A bug in one place: find its siblings before you report.** `grep` every site of the same pattern. Fix them through one shared helper, or name the sites that you left and why.
 - **A problem that can recur: propose a lasting fix.** Recur means that the cause is outside the code (a provider adds a region, a certificate expires, a quota fills). Propose auto-remediation first. If it is unsafe or needs a guess, propose an alert that names the case, plus the one place where the fix goes. Wait for a yes (see Scope).
 - **Find who wrote an error message before you blame the other side.** A line that names a provider can come from our own pre-check. Read the code that builds the text.
-- **A rule about the input of an external service needs a source: its document or its real answer.** With no source, send the value and handle the refusal.
+- **A rule about the input of an external service needs a source: its document or its real answer.** With no source, send the value and handle the refusal. The same holds for a claim that a tool cannot do something: read its docs before you say it (`openstack server resize confirm` exists).
 - **Falsification-first.** Assume that your latest result is wrong. Try to break it before you report it.
 - **State conclusions with their confounds.** "X, but Y is not controlled", never a bare "X" when a variable moved too.
 - **Control the variable.** Two things that change together isolate nothing.
