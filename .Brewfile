@@ -32,6 +32,8 @@ brew "cilium-cli"
 brew "cmake"
 # Fix common misspellings in source code and text files
 brew "codespell"
+# Open-source, cross-platform JavaScript runtime environment
+brew "node"
 # Lint commit messages according to a commit convention
 brew "commitlint"
 # Distributed, open source, package manager for C/C++
@@ -50,6 +52,8 @@ brew "fzf"
 brew "gh"
 # Syntax-highlighting pager for git and diff output
 brew "git-delta"
+# Open-source GitLab command-line tool
+brew "glab"
 # GNU implementation of the famous stream editor
 brew "gnu-sed"
 # GNU Privacy Guard (OpenPGP)
@@ -90,10 +94,10 @@ brew "mysql-client"
 brew "ncdu"
 # Port scanning utility for large networks
 brew "nmap"
-# Open-source, cross-platform JavaScript runtime environment
-brew "node"
 # Manage multiple Node.js versions
 brew "nvm"
+# Provides a software solution to manage, store, and distribute sensitive data
+brew "openbao"
 # Drop-in replacement for Terraform. Infrastructure as Code Tool
 brew "opentofu"
 # API for decoding and seeking in .opus files
