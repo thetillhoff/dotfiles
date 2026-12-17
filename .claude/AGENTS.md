@@ -144,6 +144,7 @@ Every comment is another thing to update. A stale one is worse than none.
 
 - To get an exit status, run a plain `echo $?` as its own command.
 - A failed producer in `producer | consumer` does not stop the consumer, which can then store an empty value. Read the value into a variable and check it first.
+- In zsh, never use `path`, `fpath`, `cdpath`, `manpath`, `status`, `commands` or `options` as a variable name in a loop or `read`. `path` is tied to `PATH`: a write to it empties `PATH`, and later commands fail with "command not found". Use `dir`, `repo` or `item`.
 - `pkill -f <pattern>` also kills the shell of the Bash tool. Stop a background server by its task id.
 
 ## AWS and Infrastructure
