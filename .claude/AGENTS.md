@@ -8,11 +8,11 @@
 ## Git
 
 - Always use SSH URLs for `git clone`: `git@github.com:<owner>/<repo>.git`, never HTTPS.
-- **Before you change a file in a second repo (infra, a sibling), read its `AGENTS.md`.** Only the rules of the start repo load by themselves.
-- Repo layout: the user's own repos sit in `~/code/<repo>/` (`~/code/infra`, `~/code/tape`). Run `ls ~/code` before you guess a path: a wrong `cd` makes the next line of a chained command run in the wrong folder. The `.git` can be in any subdirectory. Locate it before you run git commands.
+- **Before you change a file in a second repo (a sibling checkout), read its `AGENTS.md`.** Only the rules of the start repo load by themselves.
+- Repo layout: the user's own repos sit in `~/code/<repo>/`. Run `ls ~/code` before you guess a path: a wrong `cd` makes the next line of a chained command run in the wrong folder. The `.git` can be in any subdirectory. Locate it before you run git commands.
 - Use `cd <path> && git <cmd>`, never `git -C <path> <cmd>`.
 - Superpowers skills can commit. Never add their own files (specs, implementation plans, `docs/superpowers/`) to a repo.
-- Write every commit message as a Conventional Commit: `type(scope): description`, or `type: description` without a scope. The types are `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`. Team standard: Confluence page "Git Commit and Signing Conventions" in the space `VI`.
+- Write every commit message as a Conventional Commit: `type(scope): description`, or `type: description` without a scope. The types are `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`. A repo can name its own team standard in its `AGENTS.md`.
 - Every commit is signed (SSH key, `commit.gpgsign true` in the git config). Never pass `--no-gpg-sign` and never turn signing off. If signing fails, stop and tell the user.
 - **Start every new topic or feature from the latest upstream state.** Before you write code, run `git pull` on the current branch. Before you branch off `main`, check out `main` and pull it first.
 - **Run `git branch --show-current` right before every commit.** Another process can switch the branch of the checkout. Run it in its own call and read the answer before you commit.
@@ -135,6 +135,7 @@ Every comment is another thing to update. A stale one is worse than none.
 ### Text replacements
 
 - Prefer the Edit tool. In a shell, use `sed`, never `perl -pi`.
+- The Edit tool drops trailing spaces of `new_string`: a YAML `key: ` line then loses its space and the file stops parsing. End the string with a non-space character, or edit the whole line.
 - Never address a line by number in a file that you edited earlier: the numbers shift.
 - Never delete a block with `sed '/start/,/end/d'` when the end pattern is a guess. An end that never matches deletes to the end of the file.
 - macOS `sed` puts a literal `n` for `\n` in a replacement.
@@ -152,6 +153,10 @@ Every comment is another thing to update. A stale one is worse than none.
 - Never use CloudFormation directly, unless the project already does. The `aws` skill holds the details.
 - Run `aws sts get-caller-identity` (unpiped) before every command that creates, changes or destroys infrastructure. Stale `AWS_*` variables select the wrong account with no error.
 - **Wrong AWS account: say it first, and only that.** A bucket, account ID or resource that the user shows can point to another account than the repo uses. Then ask in one short message, and name the account that the repo expects. Start no work before the user answers.
+
+## Confluence
+
+- Never repeat the space name in a page title. In the space "Acme", write "Tools Overview", not "Acme - Tools Overview".
 
 ## A Blocked Read-Only Action: Propose a Narrow Wrapper
 
@@ -193,6 +198,8 @@ Stop because the work is at a clean point, not because the turn ran out. If the 
 ## Where a learning goes: skills before always-loaded files
 
 An always-loaded file (global or repo `AGENTS.md`) loads into every session. Keep it small. A skill or a README loads only when its topic comes up.
+
+- **Keep the global `AGENTS.md` and the global skills generic.** They never hold the name of a customer, company, project, repo, server or wiki space, and never a confidential fact. Use a neutral example such as "Acme". Put such facts in the `AGENTS.md` of the repo.
 
 - Prefer `AGENTS.md` over `CLAUDE.md` in a repo and in `~/.claude/`. Add a `CLAUDE.md` only when a tool needs it. It then contains only `@AGENTS.md`.
 - Always read and edit `AGENTS.md`, also when the user says "CLAUDE.md": the user means `AGENTS.md`. Never put rules in a `CLAUDE.md` stub.
