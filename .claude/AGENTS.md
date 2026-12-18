@@ -27,7 +27,7 @@
 - Reason: the auto-mode classifier judges a whole call. One flagged part blocks all of it, and you cannot tell which part.
 - A call that the classifier denies: split it into single steps and run them one at a time. Do not rerun it whole. Do not work around a step that is denied alone.
 - Exception: steps that must share a shell, such as `source assume ...; aws sts get-caller-identity`. Their state is lost between calls.
-- Before a command that deletes, merges or renames files, say in one sentence what it touches and why that is safe, also in a throwaway test container. The user rejected an unannounced `rm /data/...` in a test container, because `/data` is also the name of the real library.
+- Before a command that deletes, merges or renames files, say in one sentence what it touches and why that is safe, also in a throwaway test container: a path in a container can share its name with a real one.
 
 ## Subagents
 

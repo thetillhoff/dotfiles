@@ -396,6 +396,15 @@ git push origin --delete <branch-name>
 
 `-d` (safe delete) refuses if the branch is unmerged. Use `-D` only when the user explicitly asks to force-delete an unmerged branch. If the remote branch doesn't exist (e.g. was already deleted by GitHub's auto-delete), `push --delete` will error harmlessly — that's fine.
 
+### Delete merged branches in every project (GitLab only)
+
+`scripts/gitlab-delete-merged-branches.mjs` removes the branches that a merged MR brought into the default branch, in every active project that the `glab` login sees. It does not work on GitHub. Always do the dry run (no flag) first and show the table to the user. `--apply` deletes for real: run it only after a clear yes.
+
+- Skips the default branch, protected branches, and branches with no merged MR (a plain `git merge` or a branch with no own commits looks the same as `merged: true`).
+- GitLab has no instance-wide setting for "delete source branch" (docs 19.5). The project setting `remove_source_branch_after_merge` sets only the default of the MR checkbox.
+- The API has no branch creation date. The table shows the MR dates. To find a branch owner, read the project push events (`projects/:id/events?action=pushed`, match `push_data.ref`).
+- A slash in a branch name needs `%2F` in the endpoint. Use `glab api --output ndjson` to parse paged events.
+
 ### Description Scope
 
 Describe the rough strokes - what changed and why. Do **not** list specific files, function names, or code-level details; GitHub's diff shows those. The description should give a reviewer the context they need to understand the purpose and approach, not a narration of the code.

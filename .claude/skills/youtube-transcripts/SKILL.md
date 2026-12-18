@@ -4,8 +4,8 @@ description: >
   Find YouTube videos or playlists, fetch their subtitles in the original language, then summarize,
   search or answer questions from them, and name the video and timestamp. Use whenever the user gives a
   YouTube video or playlist URL, asks "which video explains X", "where in the video do they say X",
-  wants a summary of a video or playlist, or when documentation exists only as videos (for example the
-  AxxonSoft training playlists). Also use when the user asks for the transcript or subtitles of a video.
+  wants a summary of a video or playlist, or when documentation exists only as videos (for example a
+  vendor's training playlists). Also use when the user asks for the transcript or subtitles of a video.
 ---
 
 # YouTube transcripts
@@ -33,7 +33,7 @@ Cache: `~/.cache/yt-transcripts/<id>.txt` (`$YT_CACHE` overrides). Five header l
 
 ## Gotchas
 
-- Auto-captions are speech recognition. Product names come out wrong (AxxonSoft "Axxon One" appears as "axon 1"). Grep with a loose pattern (`ax+on`), and correct the name in your answer.
+- Auto-captions are speech recognition. Product names come out wrong (a product "Foo One" can appear as "food 1"). Grep with a loose pattern (`foo?d? ?(one|1)`), and correct the name in your answer.
 - `grep` matches over joined caption lines, so a phrase split over two lines still matches. Hits less than 30 s apart in one video collapse into one.
 - Timestamps are the caption start. Tell the user to start about 5 s earlier.
 - "Original language" means the language YouTube reports for the video. Manual subtitles win over auto-captions. Translations are never used.
