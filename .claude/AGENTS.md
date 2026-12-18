@@ -273,5 +273,6 @@ Several skills overlap on UI/design work. Route by intent:
 | Logo, favicon, brand colour and font, link preview image (load with the UI skills above) | brand-design |
 | Verify a built frontend: a11y scan, viewport sweep, keyboard path | frontend-verify |
 | Small site that a non-technical person edits alone: edit mode, login, trash, simple-UI patterns | simple-website (load with ui-ux-best-practices) |
+| Presentations and slide decks (content rules, numbers as charts; load dataviz and diagram-style for the visuals) | presentation |
 
 When a skill of this cluster is added, removed, renamed or merged, update this table.

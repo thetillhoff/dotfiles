@@ -36,13 +36,22 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 
 ## Layout
 
-- Flow left to right (UI left, logic middle, data right) or top to bottom. Choose the direction that fits the page.
+- Flow left to right (UI left, logic middle, data right) or top to bottom, so the main flow runs from top left to bottom right. An element with only outgoing arrows (a user, a camera) sits left or at the top. An element with only incoming arrows (a store, a mail service) sits right or at the bottom. The generator warns about a pure source that sits right of its targets.
+- Draw an arrow for the party that does the call, not for a party that only configures it. A user resolves a name, so the arrow runs from the user to the DNS zone, not from the platform. Without proof of an automation (for example external-dns), draw no arrow from the platform to the zone.
 - All boxes of one diagram have one size, set by the longest text. Long text wraps.
 - Boxes sit on a grid. Positions that are close share a column or a row. Gaps are whole units and equal inside one container. Space inside a group is smaller than space between groups. A container has equal padding on the left, right and bottom. Siblings that need to line up with a neighbour container use `skip` (empty rows above).
+- A box outside a container that talks to one box inside it lines up with that inner box: `show(key, rect, parent, { alignY: 'inner', alignX: 'column box' })`. Such a box takes no cell of the grid, so the row of the container keeps its height and the arrow is straight.
 - A gap that holds an arrow label has room for the label plus 2 units.
 - An arrow takes the route with the fewest corners. It attaches at the centre of a side, and it is straight when the boxes line up. Arrows on one side spread evenly. Incoming and outgoing arrows use different sides, unless that adds corners. Arrows from one source, or into one target, may share a run, like a bus.
+- Straight beats centred. When several arrows leave or enter one side (also the side of a container), each one attaches at the height or column of its far end, so it runs straight. The generator does this when the spot lies on the side, keeps 1 unit from the next arrow and the straight line crosses no box. Otherwise the arrows spread evenly. To make more arrows straight, place the far boxes inside the span of the side (for example a queue under the services that use it).
 - Bends are rounded (radius 12 px). The first and the last segment of an arrow are at least 20 px long, so the bend can curve.
 - The smallest text is at least 12 px at the delivered width, the width at which the PNG shows on the page (`delivered`, default 1400 px). A diagram that is too wide fails: split it or make it narrower. Never shrink the figure on the page.
+- Only arrows of one bus (same source or target, same label) may share a run or cross. Two arrows of one source with different labels must not cross: the one that turns first leaves on the inner side.
+- Keep 1 unit (40 px) between an arrow and every parallel border (box or container) and every other parallel arrow, except arrows of one bus. So a gap that one arrow crosses is 2 units wide, a gap with two parallel arrows 3 units. An arrow that crosses a container border keeps 1 unit on each side before it bends or ends. Boxes and containers that are not nested keep 1 unit apart. The generator scores all of it while it routes and warns when a case remains.
+- Fewer and shorter lines win. The generator searches the cells of every container (swap two boxes, move a box to a free cell) and the order of the arrows on a side, and keeps a change when the score drops: area, corners, total length, crossings, closeness, sources on the wrong side. A move away from the first guess of the script costs a little, so groups stay. The search always runs and no diagram is locked: a good rule set gives the same or a better layout each time, so an accepted layout that the search changes shows a missing rule. Add the rule. `DIAGRAM_REPORT=1` prints corners and length per arrow.
+- Every arrow has a label. Arrows share one label only when they leave (or enter) at the same point. Arrows that leave a box on different sides each keep their label. The shared label sits on the run before the arrows split.
+- A box beside a container lines up with the content of the container, not with its centre.
+- Container titles stay inside the rounded corner: containers use a fixed corner radius of 12 px, whatever their size.
 - No line lies on a container border. Arrows cross no other arrow and no box. No text overlaps other text: an arrow label never touches a container title, another label, a container border, a box or another arrow.
 - Container titles are always left aligned, in every diagram of a set. An arrow steers clear of a title: it shifts sideways or takes another way.
 - Arrows from one source, or into one target, with the same label leave at one point, share their first run like a bus, and split where the targets differ. They share one label. Model such a group with the label on one relation and an empty label on the others.
@@ -71,7 +80,7 @@ Pick the type from the question that the diagram answers. One diagram has one ty
 - In `auto` mode `write` picks the sides and the routes. Without it, name the sides: `link(id, 'b', 't')`, a position `b:0.25`, `mid` for the turn of a route and `out` for a U-route.
 - `write` checks: children inside their container, overlaps, touching boxes, text height, a source and a date in the model, arrow crossings, arrows through boxes, arrows that do not end on a border, a label on a border, a title, a box or another arrow, arrows through a container title, colour contrast, the smallest text at the delivered width, end segments shorter than 20 px.
 - `write` fixes by itself: a long container title breaks into two lines, a straight arrow shifts sideways to clear a title, and a label slides along its arrow to clear other lines.
-- Opt-in search: `DIAGRAM_OPT=1` (or `optimize: true`) searches other placements by simulated annealing and keeps the best by area, corners and crossings. It is off by default: its cost does not see grouping or arrows along container borders, and the result can look worse. `DIAGRAM_ELK=1` prints the size, corners and crossings that ELK (elkjs, pinned in `package.json`, run `npm install` in this folder) reaches for the same diagram. Use it as a second opinion only.
+- `write` reads the emitted XML back and compares it with the model: every box and every arrow is there, none is extra. `DIAGRAM_ELK=1` prints the size, corners and crossings that ELK (elkjs, pinned in `package.json`, run `npm install` in this folder) reaches for the same diagram. Use it as a second opinion only.
 - Never guess `mxgraph.*` shape names. Look them up with `find-shapes.js` of the drawio skill.
 
 ## Review
@@ -118,6 +127,7 @@ The review has at most 12 notes, ranked. Each note is MUST-FIX or NICE-TO-HAVE. 
 
 ## Publish on Confluence
 
+- Delete every generated file (`.drawio`, `.png`, previews in the scratchpad) in the same turn as the upload, without asking. Never offer to delete them later. Keep a file only when the diagram has no destination to upload to. Let the view scripts write to the scratchpad of the session (a folder outside the project, no prompt on delete), not to a folder of the project. Delete the files when the run is done.
 - A diagram that goes to Confluence or Notion needs no copy on disk. Write the `.drawio` and the PNG to the scratchpad, upload, then delete them. The uploaded PNG holds the draw.io XML. Keep only the sources (model and view scripts) in the project. Keep a file on disk only when the user asks.
 - Export with the draw.io desktop CLI: `draw.io -x -f png -e -b 10 -s 1.5 -o <name>.drawio.png <name>.drawio`. The `-e` flag embeds the XML, so the PNG stays editable in draw.io.
 - Upload only the PNG as a page attachment: `createConfluenceAttachment` returns a `curl` command, run it. One token can upload several files. A file with the same name becomes a new version. Do not upload the `.drawio` file, because the PNG holds it.

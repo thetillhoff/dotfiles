@@ -3,7 +3,6 @@
 // at rough positions and links model relations. write() sizes boxes, fits containers, routes
 // arrows, runs the checks and emits the file. Fix every warning before export.
 const fs = require('fs');
-const { execFileSync } = require('child_process');
 const path = require('path');
 const U = 40;
 const PAD = 1; // container padding in units: left, right, bottom
@@ -63,9 +62,13 @@ function wrapPx(text, fontPx, bold, maxPx) {
   return out;
 }
 function wrapCount(line, i) { return wrapPx(line, BOX_FONT, i === 0, MAXT).length; }
-// A container title that fills more than half of the width breaks into two lines, so arrows can pass beside it.
+// A container title stays on one line when it fits. If one title of the diagram does not fit, every
+// multi-word title of the diagram breaks into two lines, so the titles look the same.
+let breakAll = false, needBreak = false;
 function titleLines(label, widthUnits) {
-  if (textW(label, TITLE_FONT, true) + 16 <= 0.55 * widthUnits * U || !label.includes(' ')) return [label];
+  if (!label.includes(' ')) return [label];
+  if (textW(label, TITLE_FONT, true) + 16 > widthUnits * U) needBreak = true;
+  if (!breakAll) return [label];
   const mid = label.length / 2;
   let best = -1;
   label.split('').forEach((c, i) => { if (c === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i; });
@@ -77,6 +80,28 @@ const eq = (a, b) => Math.abs(a - b) < 1e-6;
 function cross(a, b, c, d) {
   const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
+}
+// Minimum distance in units between an arrow and a parallel border or arrow.
+const CLEAR = 1;
+function overlap(a0, a1, b0, b1) { return Math.min(Math.max(a0, a1), Math.max(b0, b1)) - Math.max(Math.min(a0, a1), Math.min(b0, b1)); }
+// Does segment p-q run parallel to an edge of rect r closer than CLEAR (or on it)?
+function nearBorder(p, q, r) {
+  const [x, y, w, h] = r;
+  if (eq(p[0], q[0])) return (Math.abs(p[0] - x) < CLEAR - 1e-6 || Math.abs(p[0] - x - w) < CLEAR - 1e-6) && overlap(p[1], q[1], y, y + h) > 0.3;
+  if (eq(p[1], q[1])) return (Math.abs(p[1] - y) < CLEAR - 1e-6 || Math.abs(p[1] - y - h) < CLEAR - 1e-6) && overlap(p[0], q[0], x, x + w) > 0.3;
+  return false;
+}
+// Do two segments run parallel closer than CLEAR?
+function nearLine(p, q, a, b) {
+  if (eq(p[0], q[0]) && eq(a[0], b[0])) return Math.abs(p[0] - a[0]) < CLEAR - 1e-6 && overlap(p[1], q[1], a[1], b[1]) > 0.3;
+  if (eq(p[1], q[1]) && eq(a[1], b[1])) return Math.abs(p[1] - a[1]) < CLEAR - 1e-6 && overlap(p[0], q[0], a[0], b[0]) > 0.3;
+  return false;
+}
+// Arrows of one source (or into one target) with the same label form a bus and may share a run.
+// Arrows that meet end to end never cross. Any other pair must not cross.
+function exempt(e, g) {
+  if (e.r.from === g.r.to || e.r.to === g.r.from) return true;
+  return (e.r.from === g.r.from || e.r.to === g.r.to) && (!e.r.label || !g.r.label || e.r.label === g.r.label);
 }
 function hitsRect(p, q, r) {
   const e = 0.05;
@@ -107,7 +132,6 @@ class Diagram {
     this.auto = !!o.auto;
     this.delivered = o.delivered || 1400; // width in px at which the PNG is shown on the page
     // Off by default: the search lowers area and corners, but its cost does not see grouping or arrows along borders.
-    this.optimize = o.optimize === true || process.env.DIAGRAM_OPT === '1';
     this.updated = o.updated || new Date().toISOString().slice(0, 10);
     this.names = { platform: 'Platform', object: 'Service' };
     this.nodes = {};
@@ -135,12 +159,14 @@ class Diagram {
     return n;
   }
   // Element from the model. Only the centre of the rough rect counts: write() sizes the box.
-  show(key, rect, parent) {
+  // o.alignY and o.alignX name a node: the box takes the vertical or horizontal centre of that node and takes no cell of the grid.
+  show(key, rect, parent, o) {
     const e = this.model.elements[key];
     if (!e) throw new Error('unknown element ' + key);
     if (!TYPES[e.type]) throw new Error(`${key}: unknown type ${e.type}`);
     const n = this.node(key, parent, rect);
     Object.assign(n, { isRes: true, type: e.type, lines: [e.name, ...(e.detail ? [e.detail] : [])], src: e.src, date: e.date });
+    if (o && (o.alignY || o.alignX)) Object.assign(n, { float: o });
     return n;
   }
   // Relation from the model. sp and tp are sides of the boxes, see route().
@@ -181,7 +207,8 @@ class Diagram {
       return m;
     };
     const place = (n) => {
-      const kids = n.kids.filter((k) => k.isRes || k.isCont);
+      const kids = n.kids.filter((k) => (k.isRes || k.isCont) && !k.float);
+      n.kids.filter((k) => k.float).forEach((k) => { k.sz = [W, H]; });
       const root = n.name === 'root';
       const G = root ? 3 : 2;
       kids.forEach((k) => { k.sz = k.isRes ? [W, H] : place(k); k.c = centre(k); });
@@ -227,15 +254,23 @@ class Diagram {
         ox = Math.round(((w - contentW) / 2) * 2) / 2;
       }
       const half = (v) => Math.round(v * 2) / 2;
-      kids.forEach((k) => { k.rel = [half(ox + cx[cols.get(k)] + (cw[cols.get(k)] - k.sz[0]) / 2), half(oy + ry[rows.get(k)] + (rh[rows.get(k)] - k.sz[1]) / 2)]; });
+      // A box beside a container lines up with the content of the container, which sits (TITLE - PAD) / 2 below its centre.
+      const beside = (k) => !k.isCont && kids.some((c) => c.isCont && rows.get(c) === rows.get(k) && c.sz[1] >= rh[rows.get(k)] - 1e-6) ? (TITLE - PAD) / 2 : 0;
+      kids.forEach((k) => { k.rel = [half(ox + cx[cols.get(k)] + (cw[cols.get(k)] - k.sz[0]) / 2), half(oy + ry[rows.get(k)] + (rh[rows.get(k)] - k.sz[1]) / 2 + beside(k))]; });
       n.gutRel = { x: cw.slice(0, -1).map((c, i) => ox + cx[i] + c + gx[i] / 2), y: rh.slice(0, -1).map((c, i) => oy + ry[i] + c + gy[i] / 2) };
       return [w, h];
     };
     const assign = (n, ox, oy) => { this.gut.x.push(...n.gutRel.x.map((v) => v + ox)); this.gut.y.push(...n.gutRel.y.map((v) => v + oy)); n.kids.filter((k) => k.rel).forEach((k) => { k.abs = [ox + k.rel[0], oy + k.rel[1], k.sz[0], k.sz[1]]; if (k.isCont) assign(k, k.abs[0], k.abs[1]); }); };
     this.plan = new Map(); this.plan0 = new Map();
-    const arrange = () => { this.gut = { x: [], y: [] }; place(this.nodes.root); assign(this.nodes.root, 1, 2); };
+    this.settleFloats = () => Object.values(this.nodes).filter((n) => n.float).forEach((n) => {
+      const ay = this.nodes[n.float.alignY], ax = this.nodes[n.float.alignX];
+      n.abs = [ax ? ax.abs[0] + (ax.abs[2] - n.sz[0]) / 2 : n.parent.abs[0], ay ? ay.abs[1] + (ay.abs[3] - n.sz[1]) / 2 : n.parent.abs[1], n.sz[0], n.sz[1]];
+    });
+    const arrange = () => { this.gut = { x: [], y: [] }; place(this.nodes.root); assign(this.nodes.root, 1, 2); this.settleFloats(); };
+    breakAll = false; needBreak = false;
     arrange();
-    if (this.optimize) this.anneal(arrange);
+    if (needBreak) { breakAll = true; arrange(); }
+    this.improve(arrange);
     this.routeAll();
     // A container title with no set alignment moves aside when an arrow runs through it.
     const crossed = (n) => { const t = this.titleRects().find((r) => r.n === n); return this.edges.some((e) => e.pts.slice(1).some((q, k) => hitsRect(e.pts[k], q, t))); };
@@ -254,156 +289,127 @@ class Diagram {
     });
     if (widened) this.routeAll();
     // Arrows from one source, or into one target, with the same label share one label, drawn on the first.
+    // Only arrows that leave (or enter) at the same point share a label. Arrows to other sides keep their own.
+    const pt = (p) => p[0].toFixed(2) + ',' + p[1].toFixed(2);
+    const keyOf = (e) => ['>' + e.r.from + '|' + e.r.label + '|' + pt(e.pts[0]), '<' + e.r.to + '|' + e.r.label + '|' + pt(e.pts[e.pts.length - 1])];
     const seen = new Set();
     this.edges.forEach((e) => {
-      const ks = ['>' + e.r.from + '|' + e.r.label];
+      const ks = keyOf(e);
       e.show = !e.r.label || e.o.step !== undefined || !ks.some((k) => seen.has(k));
       ks.forEach((k) => seen.add(k));
     });
-  }
-  // Simulated annealing over the cells of the plan. The cost is made of the rules of the skill:
-  // little area, few corners, no crossings, arrows that run straight, flow downwards.
-  // Several runs from the first guess. The best result by the real routes wins, and the first guess
-  // is a candidate too, so the result is never worse than without the search.
-  anneal(arrange) {
-    const clone = (p) => new Map([...p].map(([k, v]) => [k, new Map([...v].map(([a, c]) => [a, c.slice()]))]));
-    const start = clone(this.plan);
-    const bases = [start];
-    const elk = this.elkPlan(arrange);
-    if (elk) bases.push(elk);
-    const candidates = [];
-    bases.forEach((b) => { candidates.push(b); [7, 13].forEach((sd) => { this.plan = clone(b); candidates.push(this.annealOnce(arrange, sd)); }); });
-    let bestC = Infinity, best = start;
-    candidates.forEach((p) => {
-      this.plan = p; arrange(); this.routeAll();
-      const c = this.realCost();
-      if (c < bestC - 1e-9) { bestC = c; best = p; }
-    });
-    this.plan = best; arrange();
-  }
-  // ELK places the boxes by their arrows. Its positions become one more first guess, as a plan of cells.
-  // Without elkjs (npm ci in the skill folder) the search starts from the guess of the script only.
-  elkPlan(arrange) {
-    if (!fs.existsSync(path.join(__dirname, '..', 'node_modules', 'elkjs'))) return null;
-    const first = Object.values(this.nodes).find((n) => n.isRes && n.abs);
-    const bw = first.abs[2] * U, bh = first.abs[3] * U;
-    const build = (n) => (n.isRes ? { id: n.name, width: bw, height: bh }
-      : { id: n.name, layoutOptions: { 'elk.padding': '[top=80,left=40,bottom=40,right=40]' }, children: n.kids.filter((k) => k.isRes || k.isCont).map(build) });
-    const graph = {
-      id: 'root',
-      layoutOptions: { 'elk.algorithm': 'layered', 'elk.direction': 'DOWN', 'elk.edgeRouting': 'ORTHOGONAL', 'elk.hierarchyHandling': 'INCLUDE_CHILDREN', 'elk.spacing.nodeNode': '80', 'elk.layered.spacing.nodeNodeBetweenLayers': '80' },
-      children: this.nodes.root.kids.filter((k) => k.isRes || k.isCont).map(build),
-      edges: this.edges.filter((e) => this.nodes[e.r.from] && this.nodes[e.r.to]).map((e, i) => ({ id: 'e' + i, sources: [e.r.from], targets: [e.r.to] })),
-    };
-    let pos;
-    try { pos = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'elk-place.js')], { input: JSON.stringify(graph), encoding: 'utf8', timeout: 30000 })); } catch (e) { this.warn.push('ELK start failed: ' + String(e.message).split('\n')[0]); return null; }
-    const plan = new Map();
-    this.plan.forEach((old, name) => {
-      const kids = [...old.keys()];
-      const c = (k, ax) => pos[k.name][ax] / U;
-      const sz = (k, ax) => (k.sz ? k.sz[ax] : pos[k.name][ax + 2] / U);
-      const cluster = (ax, tol) => { const m = new Map(); let idx = -1, last = -Infinity; kids.slice().sort((a, b) => c(a, ax) - c(b, ax)).forEach((k) => { if (c(k, ax) - last > tol) idx++; last = c(k, ax); m.set(k, idx); }); return m; };
-      let cells = null;
-      for (const fct of [0.6, 0.45, 0.3, 0.15, 0.05]) {
-        const cols = cluster(0, fct * Math.max(...kids.map((k) => sz(k, 0)))), rows = cluster(1, fct * Math.max(...kids.map((k) => sz(k, 1))));
-        const m = new Map(kids.map((k) => [k, [cols.get(k), rows.get(k)]]));
-        if (new Set([...m.values()].map((v) => v.join(','))).size === kids.length) { cells = m; break; }
+    // The label of a group sits on the run that all its arrows share, before they split.
+    const run = (p, q) => {
+      let len = 0;
+      for (let k = 0; k < Math.min(p.length, q.length) - 1; k++) {
+        const a = [p[k + 1][0] - p[k][0], p[k + 1][1] - p[k][1]], b = [q[k + 1][0] - q[k][0], q[k + 1][1] - q[k][1]];
+        const la = Math.hypot(...a), lb = Math.hypot(...b);
+        if (la < 1e-9 || lb < 1e-9 || Math.abs(a[0] * b[1] - a[1] * b[0]) > 1e-6 || a[0] * b[0] + a[1] * b[1] < 0) break;
+        if (Math.abs(la - lb) < 1e-6) len += la; else { len += Math.min(la, lb); break; }
       }
-      if (cells) plan.set(name, cells);
+      return len;
+    };
+    this.edges.filter((e) => e.show && e.r.label && e.o.step === undefined).forEach((e) => {
+      const [ks, kt] = keyOf(e);
+      const bs = this.edges.filter((g) => g !== e && g.r.label === e.r.label && keyOf(g)[0] === ks), bt = this.edges.filter((g) => g !== e && g.r.label === e.r.label && keyOf(g)[1] === kt);
+      if (bs.length) { e.runLen = Math.min(...bs.map((g) => run(e.pts, g.pts))); e.runFrom = 'start'; }
+      else if (bt.length) { e.runLen = Math.min(...bt.map((g) => run(e.pts.slice().reverse(), g.pts.slice().reverse()))); e.runFrom = 'end'; }
     });
-    if (plan.size !== this.plan.size) return null;
-    this.plan0.forEach((p, name) => { if (!plan.has(name)) plan.set(name, p); });
-    return plan;
   }
-  // The cost of a placement after routing: area, corners, crossings, arrows through boxes.
-  realCost() {
+  // The measured quality of the current placement and routes. Lower is better. Every search step and
+  // every check uses this one score: area, corners, total length, crossings, arrows through boxes,
+  // arrows too close to a border or to each other, arrows through titles, sources on the wrong side.
+  metrics() {
     const top = this.nodes.root.kids.filter((k) => k.abs);
-    const W = Math.max(...top.map((k) => k.abs[0] + k.abs[2])), H = Math.max(...top.map((k) => k.abs[1] + k.abs[3]));
-    const res = Object.values(this.nodes).filter((n) => n.isRes);
-    let c = 0.05 * W * H + this.edges.reduce((a, e) => a + 8 * (e.pts.length - 2) + 0.3 * e.pts.slice(1).reduce((t, q, i) => t + Math.abs(q[0] - e.pts[i][0]) + Math.abs(q[1] - e.pts[i][1]), 0), 0);
+    const m = { W: Math.max(...top.map((k) => k.abs[0] + k.abs[2])), H: Math.max(...top.map((k) => k.abs[1] + k.abs[3])), corners: 0, len: 0, cross: 0, hits: 0, nearB: 0, nearL: 0, titles: 0, flow: this.flowBad().length };
+    const under = (x, n) => { for (let p = x; p; p = p.parent) if (p === n) return true; return false; };
+    const res = Object.values(this.nodes).filter((n) => n.isRes && n.abs), all = Object.values(this.nodes).filter((n) => n.abs && n !== this.nodes.root);
+    const titles = this.titleRects();
     this.edges.forEach((e, i) => {
       const a = this.nodes[e.r.from], b = this.nodes[e.r.to];
+      m.corners += e.pts.length - 2;
       e.pts.slice(1).forEach((q, k) => {
-        res.filter((n) => n !== a && n !== b && !(function u(x, n2) { for (let p = x; p; p = p.parent) if (p === n2) return true; return false; })(n, a) && !(function u(x, n2) { for (let p = x; p; p = p.parent) if (p === n2) return true; return false; })(n, b)).forEach((n) => { if (hitsRect(e.pts[k], q, n.abs)) c += 500; });
-        this.edges.slice(i + 1).filter((f) => f.r.from !== e.r.from && f.r.to !== e.r.to).forEach((f) => f.pts.slice(1).forEach((r2, m) => { if (cross(e.pts[k], q, f.pts[m], r2)) c += 60; }));
+        const p = e.pts[k];
+        m.len += Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]);
+        res.forEach((n) => { if (!under(n, a) && !under(n, b) && hitsRect(p, q, n.abs)) m.hits++; });
+        all.forEach((n) => { if (n !== a && n !== b && !under(n, a) && !under(n, b) && nearBorder(p, q, n.abs)) m.nearB++; });
+        titles.forEach((r) => { if (hitsRect(p, q, r)) m.titles++; });
+      });
+      this.edges.slice(i + 1).forEach((g) => {
+        if (exempt(e, g)) return;
+        e.pts.slice(1).forEach((q, k) => g.pts.slice(1).forEach((r, j) => { if (cross(e.pts[k], q, g.pts[j], r)) m.cross++; else if (nearLine(e.pts[k], q, g.pts[j], r)) m.nearL++; }));
       });
     });
-    return c;
+    return m;
   }
-  annealOnce(arrange, seed0) {
-    let seed = seed0;
-    const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  quality() {
+    const m = this.metrics();
+    return 0.05 * m.W * m.H + 10 * m.corners + 0.3 * m.len + 60 * m.cross + 500 * m.hits + 25 * m.nearB + 30 * m.nearL + 30 * m.titles + 40 * m.flow;
+  }
+  // A source (only outgoing arrows) sits left of or above its targets.
+  flowBad() {
+    const ctr = (n) => [n.abs[0] + n.abs[2] / 2, n.abs[1] + n.abs[3] / 2];
+    const into = new Set(this.edges.map((e) => e.r.to));
+    return [...new Set(this.edges.map((e) => e.r.from))].filter((id) => !into.has(id) && this.nodes[id] && this.nodes[id].abs).filter((id) => {
+      const [x, y] = ctr(this.nodes[id]), ts = this.edges.filter((e) => e.r.from === id).map((e) => ctr(this.nodes[e.r.to]));
+      return ts.reduce((a, t) => a + t[0], 0) / ts.length - x < -1 && ts.reduce((a, t) => a + t[1], 0) / ts.length - y < 1;
+    });
+  }
+  // Hill climb over the cells of the plan, scored on the real routes: swap two boxes of a container,
+  // or move one box to a free cell. A move stays when the total score drops. The first guess is the
+  // start, so the result is never worse. A move away from the first guess costs a little, so groups stay.
+  improve(arrange) {
     const conts = Object.values(this.nodes).filter((n) => (n.name === 'root' || n.isCont) && this.plan.get(n.name) && this.plan.get(n.name).size > 1);
-    if (!conts.length) return;
-    const cost = () => { arrange(); return this.proxyCost(); };
-    const clone = () => new Map([...this.plan].map(([k, v]) => [k, new Map([...v].map(([a, c]) => [a, c.slice()]))]));
-    const compact = (plan) => {
-      [0, 1].forEach((ax) => {
-        const u = [...new Set([...plan.values()].map((c) => c[ax]))].sort((a, b) => a - b);
-        plan.forEach((c) => { c[ax] = u.indexOf(c[ax]); });
-      });
-    };
-    let cur = cost(), best = cur, bestPlan = clone();
-    const N = 1500, T0 = 20, T1 = 0.2;
-    for (let i = 0; i < N; i++) {
-      const T = T0 * Math.pow(T1 / T0, i / N);
-      const c = conts[Math.floor(rnd() * conts.length)];
-      const plan = this.plan.get(c.name), backup = new Map([...plan].map(([k, v]) => [k, v.slice()]));
-      const kids = [...plan.keys()];
-      const k = kids[Math.floor(rnd() * kids.length)];
-      if (rnd() < 0.5) {
-        const o = kids[Math.floor(rnd() * kids.length)];
-        if (o === k) continue;
-        const a = plan.get(k).slice(); plan.set(k, plan.get(o).slice()); plan.set(o, a);
-      } else {
-        const nc = Math.max(...[...plan.values()].map((v) => v[0])) + 1, nr = Math.max(...[...plan.values()].map((v) => v[1])) + 1;
-        const cell = [Math.floor(rnd() * (nc + 2)) - 1, Math.floor(rnd() * (nr + 2)) - 1];
-        if ([...plan.values()].some((v) => v[0] === cell[0] && v[1] === cell[1])) continue;
-        plan.set(k, cell);
-      }
-      compact(plan);
-      const next = cost();
-      if (next <= cur || rnd() < Math.exp((cur - next) / T)) { cur = next; if (cur < best - 1e-9) { best = cur; bestPlan = clone(); } } else backup.forEach((v, kk) => plan.set(kk, v));
-    }
-    this.plan = bestPlan;
-    arrange();
-    return bestPlan;
-  }
-  // A quick estimate of the cost of the current placement. The routes come later.
-  proxyCost() {
-    const res = Object.values(this.nodes).filter((n) => n.isRes && n.abs);
-    const under = (x, n) => { for (let p = x; p; p = p.parent) if (p === n) return true; return false; };
-    const top = this.nodes.root.kids.filter((k) => k.abs);
-    const Wt = Math.max(...top.map((k) => k.abs[0] + k.abs[2])), Ht = Math.max(...top.map((k) => k.abs[1] + k.abs[3]));
-    let c = 0.05 * Wt * Ht + 0.5 * (Wt + Ht);
-    const lines = [];
-    this.edges.forEach((e) => {
-      const a = this.nodes[e.r.from], b = this.nodes[e.r.to];
-      if (!a || !b || !a.abs || !b.abs) return;
-      const ox = Math.min(a.abs[0] + a.abs[2], b.abs[0] + b.abs[2]) - Math.max(a.abs[0], b.abs[0]);
-      const oy = Math.min(a.abs[1] + a.abs[3], b.abs[1] + b.abs[3]) - Math.max(a.abs[1], b.abs[1]);
-      const ca = [a.abs[0] + a.abs[2] / 2, a.abs[1] + a.abs[3] / 2], cb = [b.abs[0] + b.abs[2] / 2, b.abs[1] + b.abs[3] / 2];
-      const others = res.filter((n) => !under(n, a) && !under(n, b));
-      const blocked = (p, q) => others.some((n) => hitsRect(p, q, n.abs));
-      let pts, bends = 0;
-      if (ox >= 1) { const x = Math.abs(ca[0] - cb[0]) < 1e-6 ? ca[0] : (Math.max(a.abs[0], b.abs[0]) + Math.min(a.abs[0] + a.abs[2], b.abs[0] + b.abs[2])) / 2; pts = [[x, ca[1]], [x, cb[1]]]; c += 3 * Math.abs(ca[0] - cb[0]) / Math.max(1, a.abs[2]); }
-      else if (oy >= 1) { const y = Math.abs(ca[1] - cb[1]) < 1e-6 ? ca[1] : (Math.max(a.abs[1], b.abs[1]) + Math.min(a.abs[1] + a.abs[3], b.abs[1] + b.abs[3])) / 2; pts = [[ca[0], y], [cb[0], y]]; c += 3 * Math.abs(ca[1] - cb[1]) / Math.max(1, a.abs[3]); }
-      else {
-        const l1 = [ca, [ca[0], cb[1]], cb], l2 = [ca, [cb[0], ca[1]], cb];
-        const ok1 = !blocked(l1[0], l1[1]) && !blocked(l1[1], l1[2]), ok2 = !blocked(l2[0], l2[1]) && !blocked(l2[1], l2[2]);
-        pts = ok1 ? l1 : ok2 ? l2 : l1; bends = 1; if (!ok1 && !ok2) bends += 2;
-      }
-      if (pts.length === 2 && blocked(pts[0], pts[1])) bends += 2;
-      const len = pts.slice(1).reduce((t, q, i) => t + Math.abs(q[0] - pts[i][0]) + Math.abs(q[1] - pts[i][1]), 0);
-      c += len + 8 * bends + 0.5 * Math.max(0, ca[1] - cb[1]);
-      lines.push({ e, pts });
+    const compact = (plan) => [0, 1].forEach((ax) => {
+      const u = [...new Set([...plan.values()].map((c) => c[ax]))].sort((a, b) => a - b);
+      plan.forEach((c) => { c[ax] = u.indexOf(c[ax]); });
     });
-    lines.forEach((p, i) => lines.slice(i + 1).forEach((q) => {
-      if (p.e.r.from === q.e.r.from || p.e.r.to === q.e.r.to || p.e.r.from === q.e.r.to || p.e.r.to === q.e.r.from) return;
-      for (let m = 0; m < p.pts.length - 1; m++) for (let k = 0; k < q.pts.length - 1; k++) if (cross(p.pts[m], p.pts[m + 1], q.pts[k], q.pts[k + 1])) c += 40;
-    }));
-    this.plan0.forEach((p0, name) => { const p = this.plan.get(name); p0.forEach((v, k) => { const w = p.get(k); c += 0.4 * (Math.abs(v[0] - w[0]) + Math.abs(v[1] - w[1])); }); });
-    return c;
+    const evalQ = () => {
+      arrange(); this.routeAll();
+      let c = this.quality();
+      this.plan0.forEach((p0, name) => { const p = this.plan.get(name); p0.forEach((v, k) => { const w = p.get(k); c += 0.4 * (Math.abs(v[0] - w[0]) + Math.abs(v[1] - w[1])); }); });
+      return c;
+    };
+    let cur = evalQ(), evals = 0;
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      for (const c of conts) {
+        const plan = this.plan.get(c.name), kids = [...plan.keys()];
+        const tryMove = (apply) => {
+          if (evals >= 400) return;
+          const backup = new Map([...plan].map(([k, v]) => [k, v.slice()]));
+          apply(); compact(plan); evals++;
+          const next = evalQ();
+          if (next < cur - 1e-6) { cur = next; moved = true; } else backup.forEach((v, k) => plan.set(k, v));
+        };
+        kids.forEach((a, i) => kids.slice(i + 1).forEach((b) => tryMove(() => { const t = plan.get(a).slice(); plan.set(a, plan.get(b).slice()); plan.set(b, t); })));
+        kids.forEach((k) => {
+          const nc = Math.max(...[...plan.values()].map((v) => v[0])) + 1, nr = Math.max(...[...plan.values()].map((v) => v[1])) + 1;
+          for (let x = -1; x <= nc; x++) for (let y = -1; y <= nr; y++) {
+            if ([...plan.values()].some((v) => v[0] === x && v[1] === y)) continue;
+            tryMove(() => plan.set(k, [x, y]));
+          }
+        });
+      }
+      if (!moved) break;
+    }
+    evalQ();
+  }
+  // Arrow by arrow, route it again with all others fixed, free to pick any side. It stays when the score drops.
+  ripup() {
+    for (let round = 0; round < 3; round++) {
+      let improved = false;
+      this.edges.forEach((e) => {
+        const before = this.quality(), old = { pts: e.pts, sp: e.sp, tp: e.tp, fs: e.fs, ft: e.ft };
+        const others = this.edges.filter((o) => o !== e), used = {};
+        others.forEach((o) => [[o.r.from, o.sp], [o.r.to, o.tp]].forEach(([n, sd]) => { used[n + '|' + sd] = (used[n + '|' + sd] || 0) + 1; }));
+        let b;
+        try { b = this.bestRoute(e, others, used, null); } catch (x) { return; }
+        Object.assign(e, { pts: b.pts, sp: b.sp, tp: b.tp, fs: b.fs, ft: b.ft });
+        if (this.quality() < before - 1e-6) improved = true; else Object.assign(e, old);
+      });
+      if (!improved) break;
+    }
   }
   // Without auto mode, the script names the sides. With auto mode, every arrow takes the route with
   // the fewest corners that crosses no box. Arrows that share a side spread along it.
@@ -423,7 +429,7 @@ class Diagram {
     pass(null);
     const groups = {};
     this.edges.forEach((e) => [[e.r.from, e.sp, 'fs', e.r.to], [e.r.to, e.tp, 'ft', e.r.from]].forEach(([n, sd, k, other]) => (groups[n + '|' + sd] = groups[n + '|' + sd] || []).push({ e, k, other, sd })));
-    const fixed = new Map();
+    const fixed = new Map(), evenGroups = [];
     let spread = false;
     Object.values(groups).filter((l) => l.length > 1).forEach((list) => {
       const axis = list[0].sd === 't' || list[0].sd === 'b' ? 0 : 1;
@@ -435,17 +441,54 @@ class Diagram {
       list.forEach((o) => { const k = slotOf(o); if (!slots.has(k)) slots.set(k, []); slots.get(k).push(o); });
       if (slots.size < 2) return;
       spread = true;
-      [...slots.values()].sort((p, q) => p.reduce((t, o) => t + pos(o), 0) / p.length - q.reduce((t, o) => t + pos(o), 0) / q.length).forEach((slot, i) => {
+      const mean = (p) => p.reduce((t, o) => t + pos(o), 0) / p.length;
+      const sorted = [...slots.values()].sort((p, q) => mean(p) - mean(q));
+      // An arrow that leaves at the height (or column) of its far end runs straight, so use that spot when it
+      // lies on the side and keeps 1 unit from the next arrow. Otherwise spread evenly.
+      const me = this.nodes[list[0].k === 'fs' ? list[0].e.r.from : list[0].e.r.to];
+      const al = sorted.map((p) => (mean(p) - me.abs[axis]) / me.abs[axis + 2]);
+      const under = (x, n) => { for (let p = x; p; p = p.parent) if (p === n) return true; return false; };
+      const clear = (o) => {
+        const far = this.nodes[o.other], p = pos(o), v = axis === 0;
+        const a = v ? [p, me.abs[1] + me.abs[3] / 2] : [me.abs[0] + me.abs[2] / 2, p], b = v ? [p, far.abs[1] + far.abs[3] / 2] : [far.abs[0] + far.abs[2] / 2, p];
+        return !Object.values(this.nodes).some((n) => n.isRes && n.abs && !under(n, me) && !under(n, far) && hitsRect(a, b, n.abs));
+      };
+      const okAl = al.every((v, i) => v >= 0.1 && v <= 0.9 && (i === 0 || (v - al[i - 1]) * me.abs[axis + 2] >= 1)) && sorted.every((p) => p.every(clear));
+      sorted.forEach((slot, i) => {
         slot.forEach((o) => {
           const x = fixed.get(o.e) || { sp: o.e.sp, tp: o.e.tp, fs: o.e.fs, ft: o.e.ft };
-          x[o.k] = (i + 1) / (slots.size + 1);
+          x[o.k] = okAl ? al[i] : (i + 1) / (slots.size + 1);
           fixed.set(o.e, x);
         });
       });
+      if (!okAl) evenGroups.push(sorted);
     });
     if (spread) {
       pass(fixed);
+      // Evenly spread slots can sit in the wrong order, so two arrows cross. Swap two slots when that scores better.
+      const score = () => this.quality();
+      let best = score();
+      evenGroups.filter((g) => g.length > 1 && g.length <= 4).forEach((sorted) => {
+        for (let i = 0; i < sorted.length; i++) for (let j = i + 1; j < sorted.length; j++) {
+          const val = (slot) => fixed.get(slot[0].e)[slot[0].k];
+          const set = (slot, v) => slot.forEach((o) => { fixed.get(o.e)[o.k] = v; });
+          const vi = val(sorted[i]), vj = val(sorted[j]);
+          set(sorted[i], vj); set(sorted[j], vi);
+          pass(fixed);
+          const sc = score();
+          if (sc < best - 1e-9) best = sc; else { set(sorted[i], vi); set(sorted[j], vj); pass(fixed); }
+        }
+      });
+      // A fixed spot can leave an arrow on a border. Route such an arrow again, free to pick its own spot.
+      const bad = (e) => e.pts.slice(1).some((q, k) => Object.values(this.nodes).some((n) => n.abs && n !== this.nodes.root && n !== this.nodes[e.r.from] && n !== this.nodes[e.r.to] && nearBorder(e.pts[k], q, n.abs)));
+      this.edges.filter(bad).forEach((e) => {
+        const others = this.edges.filter((o) => o !== e), used = {};
+        others.forEach((o) => [[o.r.from, o.sp], [o.r.to, o.tp]].forEach(([n, sd]) => { used[n + '|' + sd] = (used[n + '|' + sd] || 0) + 1; }));
+        const b = this.bestRoute(e, others, used, null);
+        if (!bad({ ...e, pts: b.pts })) Object.assign(e, { pts: b.pts, sp: b.sp, tp: b.tp, fs: b.fs, ft: b.ft });
+      });
     }
+    this.ripup();
   }
   bestRoute(e, others, used, fixed) {
     const s = this.nodes[e.r.from], t = this.nodes[e.r.to];
@@ -513,10 +556,12 @@ class Diagram {
       const p = pts[k], q = pts[k + 1];
       c += 0.05 * Math.hypot(q[0] - p[0], q[1] - p[1]);
       boxes.forEach((n) => { if (hitsRect(p, q, n.abs)) hits++; });
+      Object.values(this.nodes).filter((n) => n.abs && n !== this.nodes.root && n !== s && n !== t).forEach((n) => { if (nearBorder(p, q, n.abs)) c += 25; });
       titles.forEach((r) => { if (hitsRect(p, q, r)) c += 30; }); // titles are always left aligned, so the arrow takes another way
-      others.filter((o) => ![o.r.from, o.r.to].some((n) => n === me.r.from || n === me.r.to)).forEach((o) => o.pts.slice(1).forEach((b, m) => {
+      others.filter((o) => !exempt(o, me)).forEach((o) => o.pts.slice(1).forEach((b, m) => {
         const a = o.pts[m];
         if (cross(p, q, a, b)) c += 40;
+        if (nearLine(p, q, a, b)) c += 30;
         const vp = Math.abs(p[0] - q[0]) < 1e-6, vo = Math.abs(a[0] - b[0]) < 1e-6;
         if (vp && vo && Math.abs(p[0] - a[0]) < 0.01 && Math.min(Math.max(p[1], q[1]), Math.max(a[1], b[1])) - Math.max(Math.min(p[1], q[1]), Math.min(a[1], b[1])) > 0.1) c += 60;
         if (!vp && !vo && Math.abs(p[1] - a[1]) < 0.01 && Math.min(Math.max(p[0], q[0]), Math.max(a[0], b[0])) - Math.max(Math.min(p[0], q[0]), Math.min(a[0], b[0])) > 0.1) c += 60;
@@ -593,7 +638,7 @@ class Diagram {
     const rows = Math.ceil(cells.length / cols);
     const lg = { name: 'legend', parent: this.nodes.root, abs: [minX, maxY + 1, W, 1.5 + rows] };
     this.nodes.legend = lg;
-    this.cell('Legend', 'rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;fillOpacity=0;strokeColor=#9E9E9E;strokeWidth=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontStyle=1;fontSize=12;container=1;collapsible=0;arcSize=4;', 1, this.rel(lg));
+    this.cell('Legend', 'rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;fillOpacity=0;strokeColor=#9E9E9E;strokeWidth=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;fontStyle=1;fontSize=12;container=1;collapsible=0;absoluteArcSize=1;arcSize=12;', 1, this.rel(lg));
     lg.id = 'c' + this.n;
     this.cell(esc(`<font style="font-size:11px;color:${GREY}">Last updated ${this.updated}</font>`), 'text;html=1;align=right;verticalAlign=middle;', lg.id, [(W - 9) * U, 0.1 * U, 8.5 * U, U]);
     cells.forEach((c, i) => {
@@ -610,7 +655,7 @@ class Diagram {
     this.out = [];
     const ordered = Object.values(this.nodes).filter((n) => n.abs && n.name !== 'legend').sort((a, b) => a.depth - b.depth);
     ordered.filter((n) => n.isCont).forEach((n) => {
-      n.id = this.cell(esc(titleLines(n.label, n.abs[2]).join('<br>')), `rounded=1;whiteSpace=wrap;html=1;fillColor=${n.color};fillOpacity=${ALPHA[n.kind]};strokeColor=${n.color};strokeWidth=2;${n.kind === 'platform' ? DOT : ''}verticalAlign=top;align=${n.align};spacingLeft=8;spacingRight=8;spacingTop=4;fontStyle=1;fontSize=13;fontColor=${n.color};container=1;collapsible=0;arcSize=3;`, n.parent.id || 1, this.rel(n));
+      n.id = this.cell(esc(titleLines(n.label, n.abs[2]).join('<br>')), `rounded=1;whiteSpace=wrap;html=1;fillColor=${n.color};fillOpacity=${ALPHA[n.kind]};strokeColor=${n.color};strokeWidth=2;${n.kind === 'platform' ? DOT : ''}verticalAlign=top;align=${n.align};spacingLeft=8;spacingRight=8;spacingTop=4;fontStyle=1;fontSize=13;fontColor=${n.color};container=1;collapsible=0;absoluteArcSize=1;arcSize=12;`, n.parent.id || 1, this.rel(n));
     });
     ordered.filter((n) => n.isRes).forEach((n) => {
       const t = TYPES[n.type], col = t.actor ? t.c : this.colorOf(n);
@@ -629,7 +674,7 @@ class Diagram {
       const lines = label ? wrapLabel(label) : [];
       const straightH = !inner.length && eq(e.pts[0][1], e.pts[1][1]);
       const straightV = !inner.length && eq(e.pts[0][0], e.pts[1][0]);
-      style += straightH || straightV ? 'labelBackgroundColor=none;' : 'labelBackgroundColor=#FFFFFF;';
+      style += 'labelBackgroundColor=#FFFFFF;';
       const lx = this.labelX(e, lines, straightH, straightV);
       let off = '';
       if (label && straightH) off = '<mxPoint x="0" y="-20" as="offset"/>';
@@ -666,10 +711,11 @@ class Diagram {
     Object.values(this.nodes).filter((n) => n.isRes && n.name !== e.r.from && n.name !== e.r.to).forEach((n) => blocks.push(n.abs));
     blocks.push(...this.titleRects());
     const clear = (r) => !this.edges.some((f) => f !== e && !(f.r.from === e.r.from && (!f.r.label || f.r.label === e.r.label)) && f.pts.slice(1).some((q, m) => hitsRect(f.pts[m], q, r))) && !blocks.some((b) => r[0] < b[0] + b[2] && b[0] < r[0] + r[2] && r[1] < b[1] + b[3] && b[1] < r[1] + r[3]);
+    const inRun = (d, tot) => e.runLen === undefined || (e.runFrom === 'end' ? tot - d : d) <= e.runLen + 1e-6;
     if (!(h || v)) {
       // draw.io puts the label of a bent arrow at the middle of its path, and x in -1..1 slides it along the path
       const tot = e.pts.slice(1).reduce((a, q, m) => a + Math.hypot(q[0] - e.pts[m][0], q[1] - e.pts[m][1]), 0);
-      for (const x of [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4, 0.5, -0.5, 0.6, -0.6, 0.7, -0.7, 0.8, -0.8]) {
+      for (const cons of [true, false]) for (const x of [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4, 0.5, -0.5, 0.6, -0.6, 0.7, -0.7, 0.8, -0.8]) {
         let at = tot * (0.5 + x / 2), c = e.pts[e.pts.length - 1];
         for (let m = 0; m < e.pts.length - 1; m++) {
           const d = Math.hypot(e.pts[m + 1][0] - e.pts[m][0], e.pts[m + 1][1] - e.pts[m][1]);
@@ -678,13 +724,14 @@ class Diagram {
         }
         const r = [c[0] - lw / 2, c[1] - lh / 2, lw, lh];
         e.lrect = r;
-        if (clear(r)) return x;
+        if (clear(r) && (!cons || inRun(tot * (0.5 + x / 2), tot))) return x;
       }
       this.warn.push(`label "${lines.join(' ')}" of ${e.id} overlaps a border, a box, a title or an arrow`);
       return 0;
     }
     // A vertical arrow carries its label on the right first, then on the left.
-    for (const side of v ? [1, -1] : [1]) for (const x of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8]) {
+    for (const cons of [true, false]) for (const side of v ? [1, -1] : [1]) for (const x of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8]) {
+      if (cons && !inRun(L * (0.5 + x / 2), L)) continue;
       const c = [(S[0] + E[0]) / 2 + (E[0] - S[0]) * x / 2, (S[1] + E[1]) / 2 + (E[1] - S[1]) * x / 2];
       const r = v ? [side > 0 ? c[0] + 0.3 : c[0] - 0.3 - lw, c[1] - lh / 2, lw, lh] : [c[0] - lw / 2, c[1] - 0.5 - lh, lw, lh];
       if (clear(r)) { e.lrect = r; e.lside = side; return x; }
@@ -751,7 +798,7 @@ class Diagram {
         res.filter((n) => n.name !== e.r.from && n.name !== e.r.to).forEach((n) => {
           if (hitsRect(p, q, n.abs)) this.warn.push(`arrow ${e.id} crosses box ${n.name}`);
         });
-        this.edges.slice(i + 1).filter((f) => f.r.from !== e.r.from && f.r.to !== e.r.to).forEach((f) => {
+        this.edges.slice(i + 1).filter((f) => !exempt(e, f)).forEach((f) => {
           for (let m = 0; m < f.pts.length - 1; m++) if (cross(p, q, f.pts[m], f.pts[m + 1])) crossings.push(`${e.id} x ${f.id}`);
         });
       }
@@ -776,6 +823,46 @@ class Diagram {
     });
     this.edges.forEach((e) => this.titleRects().forEach((t) => { if (segs(e).some(([p, q]) => hitsRect(p, q, t))) this.warn.push(`arrow ${e.id} runs through the title of ${t.n.name} (${t.n.align})`); }));
     if (crossings.length) this.warn.push(`${crossings.length} arrow crossings, target 0: ${crossings.join('; ')}`);
+    this.edges.forEach((e) => {
+      const own = [this.nodes[e.r.from], this.nodes[e.r.to]];
+      segs(e).forEach(([p, q]) => Object.values(this.nodes).filter((n) => n.abs && n !== this.nodes.root && !own.includes(n)).forEach((n) => { if (nearBorder(p, q, n.abs)) this.warn.push(`arrow ${e.id} runs along the border of ${n.name} closer than ${CLEAR} unit`); }));
+    });
+    this.edges.forEach((e, i) => this.edges.slice(i + 1).forEach((g) => {
+      if (exempt(e, g)) return;
+      if (segs(e).some(([p, q]) => segs(g).some(([a, b]) => nearLine(p, q, a, b)))) this.warn.push(`arrows ${e.id} and ${g.id} run closer than ${CLEAR} unit`);
+    }));
+    this.edges.filter((e) => !e.show && e.o.step === undefined).forEach((e) => {
+      const same = (g) => g !== e && g.show && g.r.label && (g.r.from === e.r.from && eq(g.pts[0][0], e.pts[0][0]) && eq(g.pts[0][1], e.pts[0][1]) || g.r.to === e.r.to && eq(g.pts[g.pts.length - 1][0], e.pts[e.pts.length - 1][0]) && eq(g.pts[g.pts.length - 1][1], e.pts[e.pts.length - 1][1]));
+      if (!this.edges.some(same)) this.warn.push(`arrow ${e.id} has no label of its own and shares no start or end point with a labelled arrow`);
+    });
+    const lbl = this.edges.filter((e) => e.r.label), numd = lbl.filter((e) => /^\d+\. /.test(e.r.label) || e.o.step !== undefined);
+    if (numd.length && numd.length < lbl.length) this.warn.push('some arrow labels are numbered and some are not: number all arrows of a dynamic view, or none');
+    // Flow runs from top left to bottom right: an element with only outgoing arrows sits left of or above its targets.
+    this.flowBad().forEach((id) => this.warn.push(`${id} only sends arrows but sits right of its targets: move it to the left or to the top`));
+    // An arrow that crosses a container border keeps one unit on each side before it bends.
+    this.edges.forEach((e) => segs(e).forEach(([p, q]) => conts.filter((c) => c.name !== e.r.from && c.name !== e.r.to).forEach((c) => {
+      const [x, y, w, h] = c.abs, v = eq(p[0], q[0]);
+      if (v ? p[0] <= x || p[0] >= x + w : p[1] <= y || p[1] >= y + h) return;
+      [v ? y : x, v ? y + h : x + w].forEach((bd) => {
+        const a0 = v ? p[1] : p[0], a1 = v ? q[1] : q[0];
+        if (bd > Math.min(a0, a1) && bd < Math.max(a0, a1) && (Math.abs(bd - a0) < 1 - 1e-6 || Math.abs(bd - a1) < 1 - 1e-6)) this.warn.push(`arrow ${e.id} bends or ends within 1 unit of the border of ${c.name}`);
+      });
+    })));
+    // Boxes and containers that are not nested keep one unit apart.
+    const under2 = (x, n) => { for (let p = x; p; p = p.parent) if (p === n) return true; return false; };
+    [...res, ...conts].forEach((a, i, arr) => arr.slice(i + 1).forEach((b) => {
+      if (under2(a, b) || under2(b, a)) return;
+      const gx = Math.max(a.abs[0] - b.abs[0] - b.abs[2], b.abs[0] - a.abs[0] - a.abs[2]), gy = Math.max(a.abs[1] - b.abs[1] - b.abs[3], b.abs[1] - a.abs[1] - a.abs[3]);
+      if (Math.max(gx, gy) < 1 - 1e-6 && Math.max(gx, gy) >= 0) this.warn.push(`${a.name} and ${b.name} are closer than 1 unit`);
+    }));
+  }
+  // Read the emitted XML back and compare it with the model: every box and every arrow is there, none is extra.
+  readBack(xml) {
+    const need = Object.values(this.nodes).filter((n) => n.isRes || n.isCont);
+    need.forEach((n) => { const m = xml.match(new RegExp('<mxCell id="' + n.id + '" value="([^"]*)"')); if (!m || !m[1].includes(esc(n.isRes ? n.lines[0] : n.label.split(' ')[0]))) this.warn.push(`read-back: ${n.name} is missing or has another text in the file`); });
+    const arrows = [...xml.matchAll(/ source="(\w+)" target="(\w+)"/g)].filter((m) => !m[0].includes('legend'));
+    if (arrows.length !== this.edges.length) this.warn.push(`read-back: the file has ${arrows.length} arrows, the model view has ${this.edges.length}`);
+    this.edges.forEach((e) => { const s = this.nodes[e.r.from], t = this.nodes[e.r.to]; if (!xml.includes(` source="${s.id}" target="${t.id}"`)) this.warn.push(`read-back: arrow ${e.id} is missing in the file`); });
   }
   write(file, title) {
     this.layout();
@@ -783,12 +870,14 @@ class Diagram {
     this.checks();
     this.drawLegend();
     const xml = `<mxfile host="app.diagrams.net"><diagram id="d" name="${esc(title)}"><mxGraphModel background="#ffffff" dx="1600" dy="1000" grid="1" gridSize="${U / 2}" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="3000" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>${this.out.join('\n')}</root></mxGraphModel></diagram></mxfile>\n`;
+    this.readBack(xml);
     fs.writeFileSync(file, xml);
     const count = Object.values(this.nodes).filter((n) => n.isRes).length;
     const top = this.nodes.root.kids.filter((k) => k.abs), corners = this.edges.reduce((a, e) => a + e.pts.length - 2, 0);
     const size = `${Math.max(...top.map((k) => k.abs[0] + k.abs[2]))}x${Math.max(...top.map((k) => k.abs[1] + k.abs[3]))} units, ${corners} corners, text ${this.effectiveFont.toFixed(1)} px`;
     console.log(`${file.split('/').pop()}: ${count} elements, ${this.edges.length} arrows, ${size}, ${this.warn.length} warnings`);
     this.warn.forEach((w) => console.log('  WARN', w));
+    if (process.env.DIAGRAM_REPORT) { const m = this.metrics(); console.log('  REPORT', JSON.stringify(m)); this.edges.forEach((e) => console.log('   ', e.id, 'corners', e.pts.length - 2, 'length', e.pts.slice(1).reduce((t, q, i) => t + Math.abs(q[0] - e.pts[i][0]) + Math.abs(q[1] - e.pts[i][1]), 0).toFixed(1), 'units')); }
     if (process.env.DIAGRAM_ELK) require('./elk-compare.js').compare(this).then((l) => console.log('  ' + file.split('/').pop() + ' ' + l)).catch((e) => console.log('  ELK failed: ' + e.message));
   }
 }
