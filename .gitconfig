@@ -37,7 +37,14 @@
     path = ~/code/.gitconfig
 [includeIf "gitdir:~/code/thetillhoff/"]
     path = ~/code/thetillhoff/.gitconfig
+    path = ~/.config/dotfiles/trusted.gitconfig
 [includeIf "gitdir:~/code/cloudastro/"]
     path = ~/code/cloudastro/.gitconfig
+    path = ~/.config/dotfiles/trusted.gitconfig
+
+# The hook of dotfiles runs the config of a repo only where trusted.gitconfig is included:
+# the org directories above and this repo. Never trust ~/code/.gitconfig: it covers foreign clones.
+[includeIf "gitdir:~/.git"]
+    path = ~/.config/dotfiles/trusted.gitconfig
 [rebase]
 	autoStash = true

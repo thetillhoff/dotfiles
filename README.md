@@ -67,7 +67,8 @@ On macOS, the `brew` function in `.zshrc` rewrites `.Brewfile` after a successfu
 `.gitconfig` sets `core.hooksPath` to `~/.config/dotfiles/hooks`. Every repo on the machine then runs the `pre-commit` hook of this repo.
 
 - The hook runs `prek` with `~/.config/dotfiles/prek.yaml`. This file holds the checks for all repos (`gitleaks`).
-- Then the hook runs `prek` with the config of the repo (`.pre-commit-config.yaml` or `prek.toml`), if the repo has one.
+- Then the hook runs `prek` with the config of the repo (`.pre-commit-config.yaml` or `prek.toml`), if the repo has one and the place is trusted. A repo config can run any command, so a foreign clone never runs its own config.
+- Trusted places: this repo and the org directories under `~/code` that `.gitconfig` lists. Each includes `~/.config/dotfiles/trusted.gitconfig`, which sets `dotfiles.trustRepoHooks`. To trust a new org directory, add that include to its `includeIf`. Never add it to `~/code/.gitconfig`: that file covers every repo under `~`.
 - Without `prek`, the hook prints a warning and lets the commit pass. The bootstrap script installs `prek`.
 - Do not run `pre-commit install` or `prek install` in a repo. The global hook already covers it.
 - Only the `pre-commit` stage runs. A repo config for other stages, such as `commit-msg`, does not run.

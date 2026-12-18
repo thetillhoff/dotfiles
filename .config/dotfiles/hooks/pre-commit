@@ -7,6 +7,8 @@ fi
 
 prek run --config "$HOME/.config/dotfiles/prek.yaml" || exit 1
 
-if [ -f .pre-commit-config.yaml ] || [ -f prek.toml ]; then
+# The config of a repo can run any command: run it only in trusted places (see .gitconfig).
+if [ "$(git config --bool dotfiles.trustRepoHooks)" = true ] \
+  && { [ -f .pre-commit-config.yaml ] || [ -f prek.toml ]; }; then
   prek run || exit 1
 fi
