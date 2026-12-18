@@ -1,3 +1,7 @@
+# The following lines were added by Docker Desktop to add commands to your PATH.
+export PATH="$PATH:/Users/till.hoffmann/.docker/bin"
+# End of Docker Desktop section.
+
 # Login-shell environment: exported variables and PATH, one section per program.
 # Sections are alphabetical, except homebrew, which comes first because later sections use BREW_HOME.
 # Interactive-only setup (aliases, functions, completions, prompt, hooks) lives in .zshrc.
@@ -17,9 +21,6 @@
 && export PATH=$PATH:$ANDROID_HOME/platform-tools
 
 # docker desktop
-# The following lines were added by Docker Desktop to add commands to your PATH.
-export PATH="$PATH:/Users/till.hoffmann/.docker/bin"
-# End of Docker Desktop section.
 
 # git-delta
 if command -v delta >/dev/null 2>&1; then
@@ -77,6 +78,9 @@ elif [ -f "/var/lib/flatpak/exports/bin/com.visualstudio.code" ]; then
 else
   export EDITOR="vim"
 fi
+
+# tenv
+export TENV_AUTO_INSTALL=true
 
 # xdg
 export XDG_CACHE_HOME=$HOME/.cache

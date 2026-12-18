@@ -98,8 +98,6 @@ brew "nmap"
 brew "nvm"
 # Provides a software solution to manage, store, and distribute sensitive data
 brew "openbao"
-# Drop-in replacement for Terraform. Infrastructure as Code Tool
-brew "opentofu"
 # API for decoding and seeking in .opus files
 brew "opusfile"
 # Fast, disk space efficient package manager
@@ -136,6 +134,8 @@ brew "starship"
 brew "tailscale"
 # User interface to the TELNET protocol
 brew "telnet"
+# OpenTofu / Terraform / Terragrunt / Terramate / Atmos version manager
+brew "tenv"
 # Clean up files in directories based on their age
 brew "tmpreaper"
 # Program that allows you to count code, quickly
@@ -166,8 +166,6 @@ brew "ekristen/tap/aws-nuke", trusted: true
 brew "fluxcd/tap/flux", trusted: true
 # Packer
 brew "hashicorp/tap/packer", trusted: true
-# Terraform
-brew "hashicorp/tap/terraform", trusted: true
 # CLI for out-of-band management of Kubernetes nodes created by Talos
 brew "siderolabs/tap/talosctl", trusted: true
 # Stripe CLI utility
