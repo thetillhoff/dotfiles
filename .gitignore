@@ -200,6 +200,8 @@ Games/
 
 .talos/
 
+.tenv/
+
 .terraform.d/
 
 .thumbnails/
