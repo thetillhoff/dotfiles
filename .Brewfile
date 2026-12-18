@@ -52,6 +52,8 @@ brew "fzf"
 brew "gh"
 # Syntax-highlighting pager for git and diff output
 brew "git-delta"
+# Audit git repos for secrets
+brew "gitleaks"
 # Open-source GitLab command-line tool
 brew "glab"
 # GNU implementation of the famous stream editor
@@ -104,8 +106,8 @@ brew "opusfile"
 brew "pnpm"
 # PDF rendering library (based on the xpdf-3.0 code base)
 brew "poppler"
-# Framework for managing multi-language pre-commit hooks
-brew "pre-commit"
+# Fast Git hook manager written in Rust, drop-in alternative to pre-commit
+brew "prek"
 # Cloud native development platform
 brew "pulumi"
 # Interpreted, interactive, object-oriented programming language

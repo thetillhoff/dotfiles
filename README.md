@@ -27,34 +27,27 @@ This repo is checked out in `~` itself, so `~/.claude` is the live copy. Never c
    git branch --set-upstream-to=origin/main main
    ```
 
-4. Install Homebrew. The tracked `.zprofile` adds it to the `PATH` in new shells. Add it to the current shell.
-
-   ```sh
-   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-   eval "$(/opt/homebrew/bin/brew shellenv zsh)"
-   ```
-
-5. Install oh-my-zsh. Answer `n` to the question about `.zshrc`, so the installer keeps the `.zshrc` of this repo.
+4. Install oh-my-zsh. Answer `n` to the question about `.zshrc`, so the installer keeps the `.zshrc` of this repo.
 
    ```sh
    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
    ```
 
-6. Install all packages, taps and casks from `.Brewfile`. This includes the Nerd Font and Claude Code.
+5. Run the bootstrap script. It works on macOS and Linux.
 
    ```sh
-   brew bundle install --file ~/.Brewfile
+   ~/.config/dotfiles/bootstrap.sh
    ```
 
-7. Define the `sortjson` filter that `.gitattributes` uses. Claude Code rewrites `.claude/settings.json` with a changing key order. The filter sorts the keys, so git shows only real changes. Git does not run commands from tracked files, so each clone must define it. The filter needs `jq` from step 6.
+   The script does three things:
 
-   ```sh
-   git config filter.sortjson.clean 'jq -S .'
-   ```
+   - It installs Homebrew, if missing. The tracked `.zprofile` adds Homebrew to the `PATH` in new shells.
+   - It installs all packages, taps and casks from `.Brewfile`. This includes the Nerd Font and Claude Code.
+   - It defines the `sortjson` filter that `.gitattributes` uses. Claude Code rewrites `.claude/settings.json` with a changing key order. The filter sorts the keys, so git shows only real changes. Git does not run commands from tracked files, so each clone must define it.
 
-8. Open a new terminal.
+6. Open a new terminal.
 
-Before step 6, the shell prints errors for `nvm_find_nvmrc`, `starship` and `direnv`. The tools do not exist yet. The errors stop after step 8.
+Before step 5, the shell prints errors for `nvm_find_nvmrc`, `starship` and `direnv`. The tools do not exist yet. The errors stop after step 6.
 
 ### Identity
 
@@ -68,6 +61,18 @@ Before step 6, the shell prints errors for `nvm_find_nvmrc`, `starship` and `dir
 `.Brewfile` is shared by macOS and Linux. On Linux, `brew bundle install` can fail for mac-only entries. Install the rest and ignore those.
 
 On macOS, the `brew` function in `.zshrc` rewrites `.Brewfile` after a successful `install`, `uninstall`, `reinstall`, `tap` or `untap`. It does nothing on Linux, because a Linux dump would drop the mac-only entries. On Linux, edit the file by hand.
+
+### Git hooks
+
+`.gitconfig` sets `core.hooksPath` to `~/.config/dotfiles/hooks`. Every repo on the machine then runs the `pre-commit` hook of this repo.
+
+- The hook runs `prek` with `~/.config/dotfiles/prek.yaml`. This file holds the checks for all repos (`gitleaks`).
+- Then the hook runs `prek` with the config of the repo (`.pre-commit-config.yaml` or `prek.toml`), if the repo has one.
+- Without `prek`, the hook prints a warning and lets the commit pass. The bootstrap script installs `prek`.
+- Do not run `pre-commit install` or `prek install` in a repo. The global hook already covers it.
+- Only the `pre-commit` stage runs. A repo config for other stages, such as `commit-msg`, does not run.
+- A repo that sets its own local `core.hooksPath` bypasses the global hook.
+- `SKIP=<hook id> git commit` skips one hook. `git commit --no-verify` skips all hooks.
 
 ## amdgpu GPU-hang coredump capture
 

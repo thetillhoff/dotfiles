@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs in every repo through core.hooksPath. The tracked prek.yaml holds the checks for all repos.
+if ! command -v prek >/dev/null 2>&1; then
+  echo "warning: prek not found, pre-commit checks skipped. Run ~/.config/dotfiles/bootstrap.sh" >&2
+  exit 0
+fi
+
+prek run --config "$HOME/.config/dotfiles/prek.yaml" || exit 1
+
+if [ -f .pre-commit-config.yaml ] || [ -f prek.toml ]; then
+  prek run || exit 1
+fi
